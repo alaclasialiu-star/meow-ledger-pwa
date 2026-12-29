@@ -1,0 +1,4432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#1e293b" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>喵喵記帳 PWA v25 — 稱謂統一（老婆）＋完整檢查版</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --brand: #0f766e;
+    --brand-soft: #ccfbf1;
+    --accent: #f59e0b;
+    --danger: #e11d48;
+    --ok: #16a34a;
+    --radius: 18px;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    min-height: 100dvh;
+  }
+  .app {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+  header.topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(246, 247, 249, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .brand-title { font-weight: 800; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .pill-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  select, input, textarea {
+    font: inherit; color: var(--ink);
+    background: var(--card); border: 1.5px solid var(--line);
+    border-radius: 12px; padding: 9px 12px; outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--brand); }
+  .badge {
+    font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: var(--brand-soft); color: var(--brand); white-space: nowrap;
+  }
+  .badge.warn { background: #fef3c7; color: #b45309; }
+  .badge.syncing { background: #e0f2fe; color: #0369a1; }
+
+  main { padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+  .view { display: none; flex-direction: column; gap: 14px; }
+  .view.active { display: flex; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow);
+  }
+  .pet-box {
+    display: flex; align-items: center; gap: 14px;
+    background: linear-gradient(135deg, #f0fdfa 0%, #fffbeb 100%);
+  }
+  .pet-avatar {
+    width: 78px; height: 78px; border-radius: 22px;
+    background: #fff; border: 2px solid #99f6e4;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; position: relative;
+  }
+  .pet-meta { flex: 1; min-width: 0; }
+  .pet-name-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pet-name { font-weight: 800; font-size: 16px; }
+  .xp-bar {
+    height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 7px 0 5px;
+  }
+  .xp-fill { height: 100%; background: linear-gradient(90deg, #0f766e, #14b8a6); transition: width .35s ease; }
+  .pet-sub { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px;
+  }
+  .stat .k { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .stat .v { font-size: 18px; font-weight: 900; margin-top: 2px; }
+
+  .type-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .seg-btn {
+    padding: 10px; border-radius: 12px; border: 1.5px solid var(--line);
+    background: #f8fafc; font-weight: 800; font-size: 14px; cursor: pointer;
+  }
+  .seg-btn.active.expense { background: #ffe4e6; border-color: #fb7185; color: #be123c; }
+  .seg-btn.active.income { background: #dcfce7; border-color: #4ade80; color: #15803d; }
+
+  .amount-display {
+    background: #0f172a; color: #f8fafc; border-radius: 16px;
+    padding: 12px 16px; display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .amount-display .label { font-size: 12px; color: #94a3b8; font-weight: 700; }
+  .amount-display .num { font-size: 34px; font-weight: 900; letter-spacing: .5px; font-variant-numeric: tabular-nums; }
+
+  .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .mode-tab {
+    padding: 9px 6px; border-radius: 12px; border: 1.5px solid var(--line);
+    background: #f8fafc; font-weight: 800; font-size: 13px; cursor: pointer;
+  }
+  .mode-tab.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+  .input-panel { display: none; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .input-panel.active { display: flex; }
+
+  .voice-btn {
+    width: 100%; padding: 16px; border-radius: 16px; border: none;
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    color: #fff; font-weight: 900; font-size: 17px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .voice-btn.recording { background: linear-gradient(135deg, #e11d48, #be123c); animation: pulse 1.1s infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.015)} }
+
+  canvas.pad {
+    width: 100%; height: 150px; border-radius: 14px;
+    border: 2px dashed #cbd5e1; background: #fff; touch-action: none;
+  }
+  .pad-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .cat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+  .cat-chip {
+    padding: 9px 4px; border-radius: 12px; border: 1.5px solid var(--line);
+    background: #f8fafc; font-size: 12px; font-weight: 800; text-align: center; cursor: pointer;
+  }
+  .cat-chip.active { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+
+  .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .key {
+    height: 58px; border-radius: 16px; border: 1.5px solid var(--line);
+    background: #fff; font-size: 24px; font-weight: 900; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 0 #e2e8f0;
+  }
+  .key:active { transform: translateY(2px); box-shadow: none; }
+  .key.fn { background: #f1f5f9; font-size: 16px; color: #334155; }
+  .key.save {
+    grid-column: span 3; height: 56px;
+    background: #0f766e; color: #fff; border-color: #0f766e;
+    font-size: 18px; box-shadow: 0 3px 0 #115e59;
+  }
+
+  .btn {
+    padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--line);
+    background: #fff; color: var(--ink); font-weight: 800; font-size: 13px; cursor: pointer;
+  }
+  .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .btn.danger { background: #ffe4e6; color: #be123c; border-color: #fecdd3; }
+  .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+
+  .tx-list { display: flex; flex-direction: column; gap: 8px; }
+  .tx-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: #fff;
+  }
+  .tx-left { min-width: 0; }
+  .tx-title { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tx-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tx-right { text-align: right; flex-shrink: 0; }
+  .tx-amt { font-weight: 900; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .tx-amt.expense { color: #be123c; }
+  .tx-amt.income { color: #15803d; }
+
+  .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .shop-item {
+    border: 1.5px solid var(--line); border-radius: 16px; padding: 12px;
+    background: #fff; display: flex; flex-direction: column; gap: 6px;
+  }
+  .shop-item.equipped { border-color: var(--brand); background: #f0fdfa; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none;
+    transition: all .22s ease; z-index: 50; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  nav.bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+  }
+  .nav-btn {
+    border: none; background: transparent; border-radius: 12px;
+    padding: 6px 4px; font-size: 11px; font-weight: 800; color: var(--muted); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .nav-btn.active { color: var(--brand); background: var(--brand-soft); }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  pre.codebox {
+    background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 12px;
+    font-size: 11px; overflow-x: auto; max-height: 240px; margin: 0;
+  }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  .stats-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .stats-tab {
+    padding: 9px; border-radius: 12px; border: 1.5px solid var(--line);
+    background: #f8fafc; font-weight: 800; font-size: 13px; cursor: pointer;
+  }
+  .stats-tab.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .compare-box {
+    border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: #f8fafc;
+  }
+  .compare-box .t { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .compare-box .v { font-size: 19px; font-weight: 900; margin-top: 2px; }
+  .compare-box .d { font-size: 12px; font-weight: 800; margin-top: 4px; }
+  .delta-up { color: #be123c; }
+  .delta-down { color: #15803d; }
+  .chart-wrap { position: relative; width: 100%; }
+  canvas.chart-canvas { width: 100%; border-radius: 12px; background: #fff; display: block; }
+  .legend-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ink); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0; }
+
+
+  .cat-grid { grid-template-columns: repeat(4, 1fr); }
+  .batch-card {
+    border: 1.5px solid #99f6e4; background: #f0fdfa; border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 10px; display: none; flex-direction: column; gap: 8px;
+  }
+  .batch-card.show { display: flex; }
+  .batch-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13px;
+  }
+  .alias-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .alias-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #f8fafc; font-size: 12px;
+  }
+  .meta-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; font-size: 12px; }
+
+
+  .cat-variant-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  .cat-var-btn {
+    padding: 8px 6px; border-radius: 12px; border: 1.5px solid var(--line);
+    background: #f8fafc; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .cat-var-btn.active { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+  .stage-pill {
+    display: inline-block; font-size: 11px; font-weight: 800;
+    padding: 2px 8px; border-radius: 999px; background: #e0f2fe; color: #0369a1;
+  }
+
+
+  button, .btn, .seg-btn, .mode-tab, .cat-chip, .cat-var-btn, .stats-tab, .nav-btn, .key {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cat-chip, .cat-var-btn, .btn, .seg-btn, .mode-tab, .stats-tab {
+    font-size: clamp(11px, 2.8vw, 14px);
+    min-width: 0;
+  }
+  .numpad .key {
+    height: clamp(48px, 8.5dvh, 66px);
+    font-size: clamp(18px, 4.8vw, 26px);
+  }
+  .numpad .key.fn {
+    font-size: clamp(12px, 3.2vw, 16px);
+  }
+  .numpad .key.save {
+    height: clamp(48px, 8dvh, 62px);
+    font-size: clamp(14px, 3.8vw, 18px);
+  }
+  .amount-display .num {
+    font-size: clamp(24px, 7vw, 38px);
+  }
+  .topbar .brand-title {
+    font-size: clamp(14px, 3.8vw, 18px);
+    min-width: 0;
+  }
+  .topbar select {
+    max-width: 148px;
+    font-size: clamp(12px, 3.1vw, 14px);
+    padding: 7px 8px;
+  }
+  .nav-btn {
+    font-size: clamp(10px, 2.4vw, 12px);
+    padding: 6px 2px;
+  }
+  @media (min-width: 600px) {
+    main { padding: 18px 22px; gap: 16px; }
+    .card { padding: 18px; }
+    .cat-grid { grid-template-columns: repeat(6, 1fr); }
+    .pet-avatar { width: 92px; height: 92px; }
+    .shop-grid { grid-template-columns: repeat(3, 1fr); }
+    .tx-title { font-size: 16px; }
+    .tx-amt { font-size: 18px; }
+  }
+  @media (max-width: 400px) {
+    header.topbar { padding: 10px 10px; gap: 6px; }
+    main { padding: 10px 10px; gap: 10px; }
+    .card { padding: 11px; }
+    .cat-grid { grid-template-columns: repeat(3, 1fr); }
+    .cat-variant-bar { grid-template-columns: repeat(2, 1fr); }
+    .stats-grid { gap: 6px; }
+    .stat .v { font-size: clamp(14px, 4.2vw, 18px); }
+    .pet-box { gap: 10px; }
+    .pet-avatar { width: 66px; height: 66px; }
+  }
+
+
+  .hw-overlay {
+    position: fixed; inset: 0; z-index: 45;
+    background: #0f172a; color: #f8fafc;
+    display: none; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    touch-action: none; overscroll-behavior: contain;
+  }
+  .hw-overlay.open { display: flex; }
+  .hw-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 10px 12px; background: #1e293b; border-bottom: 1px solid #334155;
+  }
+  .hw-top .btn { background: #334155; color: #f8fafc; border-color: #475569; }
+  .hw-top .btn.primary { background: #0d9488; border-color: #0d9488; }
+  .hw-cand-bar {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: #1e293b; overflow-x: auto; flex-shrink: 0;
+  }
+  .hw-chip {
+    padding: 6px 10px; border-radius: 999px; border: 1px solid #475569;
+    background: #0f172a; color: #e2e8f0; font-size: 12px; font-weight: 800;
+    white-space: nowrap; cursor: pointer;
+  }
+  .hw-chip.active { background: #0f766e; border-color: #2dd4bf; color: #fff; }
+  .hw-zones {
+    flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; min-height: 0;
+  }
+  .hw-zone {
+    position: relative; flex: 1; border-radius: 16px;
+    background: #ffffff; border: 2px solid #334155; overflow: hidden; min-height: 0;
+  }
+  .hw-zone.amt-zone { flex: 0 0 34%; border-color: #f59e0b; }
+  .hw-zone-tag {
+    position: absolute; left: 10px; top: 8px; z-index: 2; pointer-events: none;
+    font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.78); color: #f8fafc;
+  }
+  .hw-guide-line {
+    position: absolute; left: 0; right: 0; top: 52%; border-top: 1.5px dashed rgba(100,116,139,0.35);
+    pointer-events: none;
+  }
+  canvas.hw-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .hw-bottom {
+    padding: 10px 12px; background: #1e293b; border-top: 1px solid #334155;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .hw-preview {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 8px 12px;
+    font-size: 13px;
+  }
+  .hw-mini-keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .hw-mkey {
+    height: 40px; border-radius: 10px; border: 1px solid #475569;
+    background: #0f172a; color: #f8fafc; font-weight: 800; font-size: 14px; cursor: pointer;
+  }
+
+
+  /* v11: 一頁式記帳不溢出＋隱藏式滑出選單 */
+  html, body {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .app {
+    height: 100dvh;
+    max-height: 100dvh;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+  header.topbar {
+    padding: 8px 12px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .drawer-backdrop {
+    position: fixed; inset: 0; z-index: 38;
+    background: rgba(15, 23, 42, 0.45);
+    opacity: 0; pointer-events: none; transition: opacity .22s ease;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+  aside.side-drawer {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 42;
+    width: min(272px, 80vw);
+    background: #ffffff; border-right: 1px solid var(--line);
+    box-shadow: 12px 0 32px rgba(15, 23, 42, 0.16);
+    transform: translateX(-100%); transition: transform .24s ease;
+    padding: calc(14px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  aside.side-drawer.open { transform: translateX(0); }
+  .drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-weight: 900; font-size: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+  }
+  .drawer-nav-btn {
+    width: 100%; border: 1.5px solid var(--line); background: #f8fafc;
+    color: var(--ink); border-radius: 12px; padding: 11px 12px;
+    font-weight: 800; font-size: 14px; text-align: left; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .drawer-nav-btn.active { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+
+  main {
+    flex: 1; min-height: 0;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 8px;
+    overflow: hidden;
+  }
+  .view { height: 100%; min-height: 0; gap: 8px; }
+  .view:not(#view-record).active { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+  #view-record.active {
+    display: flex; flex-direction: column; gap: 6px; overflow: hidden;
+  }
+  #view-record .pet-box {
+    padding: 7px 10px; gap: 10px; border-radius: 14px; flex-shrink: 0;
+  }
+  #view-record .pet-avatar { width: 48px; height: 48px; border-radius: 14px; }
+  #view-record .pet-name { font-size: 14px; }
+  #view-record .xp-bar { height: 6px; margin: 4px 0 3px; }
+  #view-record .pet-sub { font-size: 11px; }
+
+  #view-record .stats-grid { gap: 6px; flex-shrink: 0; }
+  #view-record .stat { padding: 6px 8px; border-radius: 11px; }
+  #view-record .stat .k { font-size: 10px; }
+  #view-record .stat .v { font-size: 14px; margin-top: 1px; }
+
+  #view-record .record-main-card {
+    flex: 1; min-height: 0; padding: 9px 10px; border-radius: 15px;
+    display: flex; flex-direction: column; gap: 6px; overflow: hidden;
+  }
+  #view-record .type-switch { gap: 6px; margin-bottom: 0; flex-shrink: 0; }
+  #view-record .seg-btn { padding: 6px; font-size: 12px; border-radius: 10px; }
+  #view-record .amount-display { padding: 7px 12px; margin-bottom: 0; border-radius: 12px; flex-shrink: 0; }
+  #view-record .amount-display .num { font-size: clamp(22px, 6vw, 30px); }
+  #view-record .mode-tabs { gap: 5px; margin-bottom: 0; flex-shrink: 0; }
+  #view-record .mode-tab { padding: 6px 4px; font-size: 12px; border-radius: 10px; }
+  #view-record .input-panel { margin-bottom: 0; gap: 5px; flex-shrink: 0; }
+  #view-record .input-panel input, #view-record .input-panel select { padding: 6px 9px; font-size: 12px; border-radius: 10px; }
+  #view-record .voice-btn { padding: 9px; font-size: 13px; border-radius: 12px; }
+  #view-record .meta-bar { gap: 5px; margin-bottom: 0; flex-shrink: 0; }
+  #view-record .meta-bar input, #view-record .meta-bar select { padding: 4px 6px; font-size: 11px; border-radius: 9px; }
+  #view-record .meta-bar .btn.sm { padding: 4px 7px; font-size: 11px; }
+  #view-record .cat-grid {
+    grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 0;
+    max-height: 70px; overflow-y: auto; flex-shrink: 0;
+  }
+  #view-record .cat-chip { padding: 5px 3px; font-size: 11px; border-radius: 9px; }
+  #view-record .numpad {
+    flex: 1; min-height: 0;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #view-record .key { height: 100%; min-height: 36px; border-radius: 12px; font-size: clamp(16px, 4.2vw, 22px); }
+  #view-record .key.fn { font-size: clamp(11px, 3vw, 14px); }
+  #view-record .key.save { height: 100%; min-height: 40px; font-size: clamp(13px, 3.6vw, 16px); }
+
+  nav.bottom-nav { display: none !important; }
+  .toast { bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+
+  /* v12: 極簡一頁記帳（僅記帳＋單一同步貓咪圖示），統計與經驗值移出首頁 */
+  header.topbar { padding: 7px 10px; gap: 6px; }
+  header.topbar .brand-title { gap: 5px; font-size: 15px; }
+  header.topbar .brand-title span { display: none; }
+  header.topbar select { max-width: 118px; padding: 6px 7px; font-size: 12px; }
+  header.topbar .btn.sm { padding: 5px 8px; font-size: 12px; }
+  header.topbar .badge { padding: 3px 8px; font-size: 11px; }
+
+  #view-record.active { padding: 0; gap: 0; }
+  #view-record .record-main-card {
+    height: 100%; border-radius: 16px; padding: 10px; gap: 7px;
+  }
+  .rec-header-strip {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  .rec-cat-mini {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 8px 4px 5px; border-radius: 12px;
+    border: 1.5px solid #99f6e4; background: #f0fdfa;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .pet-avatar.mini-cat-icon {
+    width: 34px; height: 34px; border-radius: 10px; border-width: 1.5px;
+  }
+  .rec-cat-label {
+    display: flex; flex-direction: column; line-height: 1.1;
+    font-size: 11px; font-weight: 800; color: var(--ink);
+  }
+  .rec-cat-label .badge { padding: 1px 6px; font-size: 10px; margin-top: 2px; }
+
+  #view-record .amount-display { padding: 8px 14px; border-radius: 14px; }
+  #view-record .amount-display .label { font-size: 11px; }
+  #view-record .amount-display .num { font-size: clamp(24px, 7vw, 34px); }
+  #view-record .mode-tabs { gap: 6px; }
+  #view-record .mode-tab { padding: 7px 6px; font-size: 12px; }
+  #view-record .meta-bar { gap: 6px; }
+  #view-record .meta-bar input, #view-record .meta-bar select { padding: 5px 8px; font-size: 12px; flex: 1; min-width: 0; }
+  #view-record .meta-bar #btnLearnAlias { flex: 0 0 auto; }
+  #view-record .cat-grid {
+    grid-template-columns: repeat(4, 1fr); gap: 5px; max-height: 82px; overflow-y: auto;
+  }
+  #view-record .cat-chip { padding: 6px 4px; font-size: 12px; }
+  #view-record .numpad {
+    flex: 1; min-height: 0;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #view-record .key { height: 100%; min-height: 40px; border-radius: 13px; }
+  #view-record .key.save { min-height: 44px; font-size: clamp(14px, 3.8vw, 17px); }
+
+
+  /* v13: 善用最上方空間＋語音/手寫視窗等比例縮小不溢出 */
+  header.topbar {
+    padding: 5px 10px;
+    gap: 5px;
+    min-height: 44px;
+  }
+  main {
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    gap: 5px;
+  }
+  #view-record .record-main-card {
+    padding: 8px 9px;
+    gap: 5px;
+  }
+  #view-record .input-panel {
+    gap: 4px;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  #view-record .voice-btn {
+    padding: clamp(7px, 1.8dvh, 10px) 10px;
+    font-size: clamp(12px, 3.2vw, 14px);
+    border-radius: 10px;
+    line-height: 1.25;
+  }
+  #view-record #panel-voice .row-2 {
+    grid-template-columns: 1fr auto;
+    gap: 5px;
+  }
+  #view-record #panel-voice input {
+    padding: 6px 8px;
+    font-size: clamp(11px, 3vw, 13px);
+    min-width: 0;
+  }
+  #view-record #panel-voice .btn.sm {
+    padding: 6px 9px;
+    font-size: clamp(11px, 3vw, 12px);
+    white-space: nowrap;
+  }
+  #view-record #voiceStatus {
+    font-size: clamp(10px, 2.7vw, 11px);
+    line-height: 1.3;
+    max-height: 30px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #view-record #panel-draw .hw-sys-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  #view-record #panel-draw .hw-sys-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 5px;
+  }
+  #view-record #panel-draw input {
+    padding: 7px 9px;
+    font-size: clamp(12px, 3.2vw, 14px);
+    min-width: 0;
+  }
+  #view-record #panel-draw .btn.sm {
+    padding: 6px 9px;
+    font-size: clamp(11px, 3vw, 12px);
+    white-space: nowrap;
+  }
+  #view-record #panel-draw .hw-sys-hint {
+    font-size: clamp(10px, 2.7vw, 11px);
+    color: var(--muted);
+    line-height: 1.3;
+  }
+  #view-record .cat-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    max-height: 68px;
+  }
+  #view-record .cat-chip {
+    padding: 5px 2px;
+    font-size: clamp(10px, 2.8vw, 12px);
+  }
+  #view-record .numpad {
+    gap: 4px;
+  }
+  #view-record .key {
+    min-height: 34px;
+    font-size: clamp(15px, 4.2vw, 22px);
+  }
+  #view-record .key.fn {
+    font-size: clamp(11px, 2.9vw, 14px);
+  }
+  #view-record .key.save {
+    min-height: 38px;
+    font-size: clamp(13px, 3.5vw, 16px);
+  }
+
+
+  /* v16: 智慧找零 / URL捷徑 / 鼓勵記帳措施（雙人任務、補記券、里程碑、省下來也算） */
+  .v16-mini-bar {
+    display: flex; align-items: center; gap: 5px; overflow-x: auto; flex-shrink: 0;
+    padding-bottom: 1px; -webkit-overflow-scrolling: touch;
+  }
+  .v16-mini-bar::-webkit-scrollbar { display: none; }
+  .v16-pill-btn {
+    padding: 4px 8px; border-radius: 999px; border: 1px solid #cbd5e1;
+    background: #f8fafc; color: #334155; font-size: clamp(10px, 2.7vw, 11px);
+    font-weight: 800; white-space: nowrap; cursor: pointer; flex-shrink: 0;
+  }
+  .v16-pill-btn.active { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+  .v16-pill-btn.save-mode { background: #dcfce7; border-color: #4ade80; color: #166534; }
+  .v16-chg-pop {
+    display: none; align-items: center; gap: 5px; flex-wrap: wrap;
+    padding: 6px 8px; border-radius: 10px; background: #fffbeb;
+    border: 1px solid #fcd34d; font-size: 11px; flex-shrink: 0;
+  }
+  .v16-chg-pop.open { display: flex; }
+  .v16-task-list { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+  .v16-task-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 11px; border-radius: 12px; border: 1px solid var(--line); background: #f8fafc;
+  }
+  .v16-task-row.done { background: #f0fdfa; border-color: #99f6e4; }
+  .v16-task-bar { height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 4px; }
+  .v16-task-fill { height: 100%; background: linear-gradient(90deg, #0f766e, #2dd4bf); }
+  .v16-milestone-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+  .v16-ms-badge {
+    padding: 8px 6px; border-radius: 12px; border: 1.5px solid var(--line);
+    background: #f8fafc; text-align: center; font-size: 11px; font-weight: 800; color: var(--muted);
+  }
+  .v16-ms-badge.unlocked { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+
+</style>
+<link rel="manifest" href="./manifest.json" />
+</head>
+<body>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="side-drawer" id="sideDrawer" aria-label="功能選單">
+    <div class="drawer-head">
+      <span>🐱 功能選單</span>
+      <button class="btn sm" id="btnCloseDrawer">✕</button>
+    </div>
+    <button class="drawer-nav-btn active" data-tab="record">✍️ 記帳主頁</button>
+    <button class="drawer-nav-btn" data-tab="list">📋 收支明細</button>
+    <button class="drawer-nav-btn" data-tab="stats">📊 日/月/年統計</button>
+    <button class="drawer-nav-btn" data-tab="pet">🐱 貓咪養成小屋</button>
+    <button class="drawer-nav-btn" data-tab="sync">☁️ 雲端與別名設定</button>
+  </aside>
+<div class="app">
+  <header class="topbar">
+    <div class="brand-title">
+      <button class="btn sm" id="btnOpenDrawer" aria-label="開啟選單">☰</button>
+      <span>🐱 喵喵記帳</span>
+      <select id="ledgerSelect" aria-label="帳簿切換">
+        <option value="shared">共同/家用</option>
+        <option value="studio">美甲工作室</option>
+        <option value="personal_husband">個人・老公</option>
+        <option value="personal_wife">個人・老婆</option>
+      </select>
+    </div>
+    <div class="pill-row">
+      <span id="syncBadge" class="badge warn">待同步 0</span>
+      <button class="btn sm" id="btnSyncNow">同步</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: 記帳 -->
+    <section id="view-record" class="view active">
+      <div class="card record-main-card">
+        <div class="rec-header-strip">
+          <div class="rec-cat-mini" id="btnGoPetFromHome" title="前往養成小屋">
+            <div class="pet-avatar mini-cat-icon" id="petAvatar"></div>
+            <div class="rec-cat-label">
+              <span id="homeCatName">三花貓</span>
+              <span class="badge" id="homeCatLv">Lv.1</span>
+            </div>
+          </div>
+          <div class="type-switch" style="flex:1; margin-bottom:0;">
+            <button class="seg-btn expense active" id="btnTypeExpense">支出 (-)</button>
+            <button class="seg-btn income" id="btnTypeIncome">收入 (+)</button>
+          </div>
+        </div>
+        <div class="amount-display">
+          <span class="label" id="amountModeLabel">大數字鍵輸入</span>
+          <span class="num" id="amountDisplay">$0</span>
+        </div>
+
+        <div class="mode-tabs">
+          <button class="mode-tab active" data-mode="keypad">🔢 數字鍵</button>
+          <button class="mode-tab" data-mode="voice">🎙️ 語音</button>
+          <button class="mode-tab" data-mode="draw">✍️ 手寫</button>
+        </div>
+
+        <!-- 語音面板 -->
+        <div class="input-panel" id="panel-voice">
+          <button class="voice-btn" id="btnVoice">🎙️ 點一下開始說（例：剛剛拿鐵 65 跟貓罐頭 120）</button>
+          <div class="row-2">
+            <input id="voiceFallbackInput" placeholder="iPhone 備援：貼上或輸入語音逐字稿" />
+            <button class="btn sm primary" id="btnParseFallback">拆解語句</button>
+          </div>
+          <div class="hint" id="voiceStatus">支援五段式本地解析（中文數字、拆句、帳本別名、記帳人、指令如「撤銷上一筆」）。</div>
+        </div>
+
+        <!-- 多筆語音待確認卡片 -->
+        <div class="batch-card" id="batchCard">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:800; font-size:13px;" id="batchTitle">語音拆出多筆待確認</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn sm primary" id="btnBatchSaveAll">全部入帳</button>
+              <button class="btn sm" id="btnBatchClear">取消</button>
+            </div>
+          </div>
+          <div id="batchRows"></div>
+        </div>
+
+        <!-- 手寫面板（優先使用手機原生手寫鍵盤，辨識最準且不溢出） -->
+        <div class="input-panel" id="panel-draw">
+          <div class="hw-sys-box">
+            <div class="hw-sys-row">
+              <input id="hwSysInput" placeholder="請切到手機「手寫鍵盤」寫品項/金額（例：拿鐵 65）" />
+              <button class="btn sm primary" id="btnHwSysParse">拆解帶入</button>
+            </div>
+            <div style="display:flex; gap:5px; align-items:center; justify-content:space-between;">
+              <span class="hw-sys-hint">用 iOS／Android 原生手寫鍵盤辨識繁中更準。</span>
+              <button class="btn sm" id="btnOpenHwFullscreen" style="flex-shrink:0;">🎨 塗鴉備註</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 打字/品項列 -->
+        <div class="input-panel active" id="panel-keypad">
+          <div class="row-2">
+            <input id="noteInput" placeholder="品項/備註（例：拿鐵、材料）" />
+            <select id="actorSelect">
+              <option value="husband">👨 老公記</option>
+              <option value="wife">👩 老婆記</option>
+            </select>
+          </div>
+        </div>
+
+                <div class="meta-bar">
+          <input type="date" id="txDateInput" style="padding:6px 8px; font-size:12px;" />
+          <select id="paymentSelect" style="padding:6px 8px; font-size:12px;">
+            <option value="現金">💵 現金</option>
+            <option value="信用卡">💳 信用卡</option>
+            <option value="行動支付">📱 行動支付</option>
+            <option value="悠遊卡">🚇 悠遊卡</option>
+            <option value="轉帳">🏦 轉帳</option>
+          </select>
+          <button class="btn sm" id="btnLearnAlias">＋記住此品項別名</button>
+        </div>
+        <div class="v16-mini-bar" id="v16ToolStrip">
+          <button class="v16-pill-btn" id="btnToggleChange">🪙 智慧找零</button>
+          <button class="v16-pill-btn" id="btnToggleSavedMode">🎉 省下來也算</button>
+          <span class="hint" id="v16VoucherInline" style="font-size:10px; white-space:nowrap;">🎫 補記券 2</span>
+        </div>
+        <div class="v16-chg-pop" id="v16ChangePop">
+          <span style="font-weight:800; color:#92400e;">實付：</span>
+          <button class="v16-pill-btn" data-pay="100">100</button>
+          <button class="v16-pill-btn" data-pay="500">500</button>
+          <button class="v16-pill-btn" data-pay="1000">1000</button>
+          <input id="v16ChangeInput" type="number" placeholder="找回金額" style="width:74px; padding:3px 6px; font-size:11px; border-radius:8px;" />
+          <button class="v16-pill-btn active" id="btnCalcChange">套用花費</button>
+        </div>
+        <div class="cat-grid" id="catGrid"></div>
+
+        <div class="numpad" id="numpad">
+          <button class="key" data-k="7">7</button>
+          <button class="key" data-k="8">8</button>
+          <button class="key" data-k="9">9</button>
+          <button class="key" data-k="4">4</button>
+          <button class="key" data-k="5">5</button>
+          <button class="key" data-k="6">6</button>
+          <button class="key" data-k="1">1</button>
+          <button class="key" data-k="2">2</button>
+          <button class="key" data-k="3">3</button>
+          <button class="key fn" data-k="00">00</button>
+          <button class="key" data-k="0">0</button>
+          <button class="key fn" data-k="back">⌫</button>
+          <button class="key fn" data-k="clear">清空</button>
+          <button class="key fn" data-k="+100">+100</button>
+          <button class="key fn" data-k="undo">撤銷上筆</button>
+          <button class="key save" id="btnSaveTx">✅ 確認入帳（+EXP / +幣）</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 明細 -->
+    <section id="view-list" class="view">
+      <div class="card">
+        <div class="row-2" style="margin-bottom:8px;">
+          <input id="searchInput" placeholder="搜尋品項、分類、記帳人..." />
+          <select id="filterType">
+            <option value="all">全部收支</option>
+            <option value="expense">只看支出</option>
+            <option value="income">只看收入</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn sm" id="btnExportCsv">匯出 CSV</button>
+          <button class="btn sm" id="btnExportJson">匯出 JSON</button>
+        </div>
+      </div>
+      <div id="txList" class="tx-list"></div>
+    </section>
+
+    <!-- TAB 3: 統計分析 -->
+    <section id="view-stats" class="view">
+      <div class="card">
+        <div class="stats-tabs" id="statsGranularityTabs">
+          <button class="stats-tab active" data-gran="day">日統計</button>
+          <button class="stats-tab" data-gran="month">月統計</button>
+          <button class="stats-tab" data-gran="year">年統計</button>
+        </div>
+        <div class="row-2" style="margin-bottom:8px;">
+          <input type="date" id="statsDateInput" aria-label="基準日期" />
+          <select id="statsTypeSelect" aria-label="收支口徑">
+            <option value="expense">支出分析</option>
+            <option value="income">收入分析</option>
+          </select>
+        </div>
+        <div class="stats-grid">
+          <div class="stat"><div class="k" id="stLabelMain">當期支出</div><div class="v" id="stValMain">$0</div></div>
+          <div class="stat"><div class="k" id="stLabelAvg">日均支出</div><div class="v" id="stValAvg">$0</div></div>
+          <div class="stat"><div class="k">筆數</div><div class="v" id="stValCount">0</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800; margin-bottom:8px;">週比較 &amp; 月比較（支出）</div>
+        <div class="compare-grid">
+          <div class="compare-box">
+            <div class="t">本週 vs 上週</div>
+            <div class="v" id="cmpWeekVal">$0</div>
+            <div class="d" id="cmpWeekDelta">vs 上週 $0</div>
+          </div>
+          <div class="compare-box">
+            <div class="t">本月 vs 上月</div>
+            <div class="v" id="cmpMonthVal">$0</div>
+            <div class="d" id="cmpMonthDelta">vs 上月 $0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800; margin-bottom:8px;">分類佔比圓餅圖</div>
+        <div class="chart-wrap">
+          <canvas id="pieChart" class="chart-canvas" width="500" height="220"></canvas>
+        </div>
+        <div id="pieLegend" class="legend-list"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-weight:800;" id="lineChartTitle">走勢曲線圖</span>
+          <span class="hint" id="lineChartSub">依所選粒度彙整</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="lineChart" class="chart-canvas" width="500" height="210"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 養成 -->
+    <section id="view-pet" class="view">
+      <div class="card" style="text-align:center;">
+        <div class="cat-variant-bar" id="catVariantBar">
+          <button class="cat-var-btn active" data-var="calico">🎨 三花</button>
+          <button class="cat-var-btn" data-var="white">🤍 白貓</button>
+          <button class="cat-var-btn" data-var="black">🖤 黑貓</button>
+          <button class="cat-var-btn" data-var="tabby">🤎 虎斑</button>
+        </div>
+        <div style="display:flex; justify-content:center; margin-bottom:10px;">
+          <div class="pet-avatar" id="petAvatarBig" style="width:156px; height:136px; border-radius:28px;"></div>
+        </div>
+        <div style="display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:20px; font-weight:900;" id="petBigTitle">Lv.1 三花貓</span>
+          <span class="stage-pill" id="petStageBadge">成長期</span>
+          <span class="badge" id="streakBadge">🔥 連續 0 天</span>
+        </div>
+        <div style="display:flex; justify-content:center; gap:6px; max-width:340px; margin:6px auto 2px;">
+          <input id="petCustomNameInput" placeholder="幫目前貓咪取名（例：麻糬、阿橘）" style="flex:1; min-width:0; padding:6px 10px; font-size:12px;" />
+          <button class="btn sm" id="btnSavePetName">改名</button>
+        </div>
+        <div class="xp-bar" style="max-width:340px; margin:8px auto 4px;"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+        <div class="pet-sub" style="max-width:340px; margin:0 auto 8px;">
+          <span id="xpText">EXP 0 / 100</span>
+          <span id="coinText">🪙 0 幣</span>
+        </div>
+        <div class="hint" id="petStageHint" style="margin:2px 0 4px;">Lv.1 成長期 → Lv.5 成熟期 → Lv.10 完全體</div>
+        <div class="hint" id="petMoodText" style="margin:0 0 10px;">每天記帳就能幫貓咪升級、解鎖配件、玩具與貓窩，超支不扣等！</div>
+        <div class="row-2">
+          <button class="btn primary" id="btnFeedPet">🐟 餵罐罐（花 20 幣 +35 EXP）</button>
+          <button class="btn" id="btnPetTalk">🐾 摸摸貓咪</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-weight:800;">💞 雙人協作任務 &amp; 鼓勵成就</span>
+          <button class="btn sm" id="btnUseMakeup">🎫 使用補記券 (<span id="makeupCount">2</span>)</button>
+        </div>
+        <div class="hint" style="margin-bottom:8px;">
+          省下成就累計：<strong id="savedTotalText" style="color:#15803d;">$0</strong>（<span id="savedCountText">0</span> 次）· 補記券可避免漏記一天就斷連！
+        </div>
+        <div class="v16-task-list" id="v16TaskList"></div>
+        <div style="font-weight:800; font-size:13px; margin:10px 0 4px;">🏆 記帳里程碑（超支不扣等）</div>
+        <div class="v16-milestone-grid" id="v16MilestoneGrid"></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:800; margin-bottom:8px;">裝飾配件 · 玩具 · 貓窩解鎖</div>
+        <div class="shop-grid" id="shopGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 雲端設定 -->
+    <section id="view-sync" class="view">
+      <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="font-weight:800;">Google Apps Script 雙人共用雲端同步</div>
+        <input id="gasUrlInput" placeholder="貼上 GAS Web App 部署網址 (https://script.google.com/macros/s/.../exec)" />
+        <input id="sharedKeyInput" placeholder="共用暗號/同步金鑰（選填，與 GAS 比對）" />
+        <div class="row-2">
+          <button class="btn primary" id="btnSaveSync">儲存設定</button>
+          <button class="btn" id="btnPullCloud">立即拉取雲端</button>
+        </div>
+        <div class="hint">
+          iPhone Safari 建議點「分享 → 加入主畫面」；Android Chrome 點「安裝應用程式」。離線記帳會先存本機，連網後自動補傳並依 <code>tx_id</code> 去重。
+        </div>
+      </div>
+      <div class="card" style="display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:800;">本地語音別名學習表</span>
+          <button class="btn sm" id="btnResetAliases">恢復預設</button>
+        </div>
+        <div class="row-2">
+          <input id="newAliasWord" placeholder="關鍵字（例：OPI、貓砂）" />
+          <input id="newAliasCat" placeholder="對應分類（例：凝膠與耗材）" />
+        </div>
+        <button class="btn sm primary" id="btnAddAlias">新增/更新別名</button>
+        <div id="aliasList" class="alias-list"></div>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column; gap:8px;">
+        <div style="font-weight:800;">⚡ iOS / Android 捷徑與桌面小工具網址</div>
+        <div class="hint">
+          將下方網址加入 <b>iPhone「捷徑 App」</b> 或 <b>Android Chrome 桌面捷徑</b>，點一下即可自動切換帳簿／記帳人並開啟語音或手寫模式：
+        </div>
+        <div class="alias-list">
+          <div class="alias-row"><span>👨 老公快速記帳</span><button class="btn sm" data-copy-url="?ledger=personal_husband&amp;actor=husband">複製參數</button></div>
+          <div class="alias-row"><span>👩 老婆快速記帳</span><button class="btn sm" data-copy-url="?ledger=personal_wife&amp;actor=wife">複製參數</button></div>
+          <div class="alias-row"><span>🏠 共同/家用＋語音</span><button class="btn sm" data-copy-url="?ledger=shared&amp;mode=voice">複製參數</button></div>
+          <div class="alias-row"><span>💅 美甲工作室＋手寫</span><button class="btn sm" data-copy-url="?ledger=studio&amp;mode=draw">複製參數</button></div>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column; gap:8px;">
+        <div style="font-weight:800;">📖 GAS 設定與雙人同步教學</div>
+        <div class="hint" style="line-height:1.6;">
+          <b>1. 建立 Google 試算表：</b>到 Google 雲端硬碟新增一份試算表（例如命名「喵喵記帳」），不用先手動建欄位，程式會自動建立 <code>transactions</code> 與 <code>pet_state</code> 兩個工作表。<br/>
+          <b>2. 貼上 GAS 範本：</b>在試算表上方點「擴充功能 → Apps Script」，刪除編輯器內預設的 <code>myFunction</code>，點下方「複製 GAS 範本」後貼上並按儲存（Ctrl+S / ⌘+S）。<br/>
+          <b>3. 部署為網頁應用程式：</b>點右上角「部署 → 新增部署作業」，齒輪圖示選「網頁應用程式」，執行身分選「<b>我</b>」、誰可以存取選「<b>所有人</b>」，點「部署」並完成 Google 授權，複製產生的 <code>https://script.google.com/macros/s/.../exec</code> 網址。<br/>
+          <b>4. 貼回本頁並儲存：</b>將部署網址貼到上方「GAS Web App 部署網址」欄，可選填共用暗號，按「<b>儲存設定</b>」。另一支手機（老公／老婆）貼上同一組網址與暗號即可共用。<br/>
+          <b>5. 雙人同步方式：</b>
+          • <b>上傳／推送：</b>記帳或換裝後連網會自動背景同步，也可點右上角「<b>同步</b>」手動補傳離線佇列。<br/>
+          • <b>拉取最新：</b>另一半記帳或幫貓咪升級後，點上方「<b>立即拉取雲端</b>」，就會依 <code>tx_id</code> 去重合併明細並同步各貓咪等級（<code>perCat_json</code>）。<br/>
+          • <b>更新範本提醒：</b>若日後修改了 Apps Script 程式碼，需點「部署 → 管理部署作業 → 編輯 → 版本選『<b>新版本</b>』」再部署，網址才會吃到最新程式。
+        </div>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column; gap:8px;">
+        <div style="font-weight:800;">GAS 範本（貼進 Google Sheet 擴充功能 → Apps Script）</div>
+        <pre class="codebox" id="gasTemplateBox"></pre>
+        <button class="btn sm" id="btnCopyGas">複製 GAS 範本</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="record"><span>✍️</span><span>記帳</span></button>
+    <button class="nav-btn" data-tab="list"><span>📋</span><span>明細</span></button>
+    <button class="nav-btn" data-tab="stats"><span>📊</span><span>統計</span></button>
+    <button class="nav-btn" data-tab="pet"><span>🐱</span><span>養成</span></button>
+    <button class="nav-btn" data-tab="sync"><span>☁️</span><span>雲端</span></button>
+  </nav>
+</div>
+  <!-- 全螢幕手寫辨識遮罩 -->
+  <div class="hw-overlay" id="hwOverlay" aria-modal="true" role="dialog">
+    <div class="hw-top">
+      <button class="btn sm" id="btnHwClose">✕ 收合</button>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="btn sm" id="btnHwUndo">↶ 撤銷</button>
+        <button class="btn sm" id="btnHwClear">清空</button>
+        <button class="btn sm" id="btnHwKeyboard">⌨️ 系統手寫</button>
+        <button class="btn sm primary" id="btnHwDone">✅ 完成辨識</button>
+      </div>
+    </div>
+    <div class="hw-cand-bar" id="hwCandBar"></div>
+    <div class="hw-zones">
+      <div class="hw-zone" id="hwItemZone">
+        <span class="hw-zone-tag">品項／別名區（寫字後自動出候選）</span>
+        <div class="hw-guide-line"></div>
+        <canvas id="hwItemCanvas" class="hw-canvas"></canvas>
+      </div>
+      <div class="hw-zone amt-zone" id="hwAmtZone">
+        <span class="hw-zone-tag">金額區（寫數字或點下方快鍵）</span>
+        <canvas id="hwAmtCanvas" class="hw-canvas"></canvas>
+      </div>
+    </div>
+    <div class="hw-bottom">
+      <div class="hw-preview">
+        <span id="hwPreviewItem">品項：未辨識</span>
+        <strong id="hwPreviewAmt" style="color:#fbbf24;">$0</strong>
+      </div>
+      <div class="hw-mini-keys" id="hwMiniKeys">
+        <button class="hw-mkey" data-hk="100">+100</button>
+        <button class="hw-mkey" data-hk="50">+50</button>
+        <button class="hw-mkey" data-hk="00">00</button>
+        <button class="hw-mkey" data-hk="back">⌫</button>
+        <button class="hw-mkey" data-hk="clear">歸零</button>
+        <button class="hw-mkey" data-hk="parse">重辨識</button>
+      </div>
+    </div>
+  </div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "gege_ledger_state_v1";
+  const CATEGORIES = [
+    "餐飲", "咖啡飲料", "交通", "購物",
+    "工作室", "居家水電", "醫療保健", "其他"
+  ];
+  const SHOP_ITEMS = [
+    { id: "hat_sprout", name: "🌱 嫩芽頭飾", cost: 0, slot: "hat", color: "#16a34a" },
+    { id: "hat_crown", name: "👑 小皇冠", cost: 80, slot: "hat", color: "#eab308" },
+    { id: "scarf_teal", name: "🧣 青瓷圍巾", cost: 60, slot: "scarf", color: "#0d9488" },
+    { id: "bg_sakura", name: "🌸 櫻花背景", cost: 120, slot: "bg", color: "#fce7f3" },
+  ];
+  const GAS_TEMPLATE = `function doGet(e) {
+  const expectedKey = PropertiesService.getScriptProperties().getProperty('SHARED_KEY') || '';
+  const providedKey = (e && e.parameter && e.parameter.key) || '';
+  if (expectedKey && providedKey !== expectedKey) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'invalid key' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('transactions') || ss.insertSheet('transactions');
+  const since = (e && e.parameter && e.parameter.since) || '';
+  const rows = sheet.getDataRange().getValues();
+  const headers = rows.shift() || [];
+  const items = rows.map(r => Object.fromEntries(headers.map((h, i) => [h, r[i]])))
+    .filter(x => !since || String(x.updated_at || '') > since);
+  const pSheet = ss.getSheetByName('pet_state');
+  let pet_state = null;
+  if (pSheet && pSheet.getLastRow() > 1) {
+    const pRows = pSheet.getDataRange().getValues();
+    const pHeaders = pRows.shift();
+    const last = pRows[pRows.length - 1];
+    pet_state = Object.fromEntries(pHeaders.map((h, i) => [h, last[i]]));
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, items, pet_state }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const body = JSON.parse(e.postData.contents || '{}');
+  const expectedKey = PropertiesService.getScriptProperties().getProperty('SHARED_KEY') || '';
+  if (expectedKey && body.key !== expectedKey) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'invalid key' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('transactions') || ss.insertSheet('transactions');
+  const headers = ['tx_id','ledger_id','type','amount','category','note','actor','device_os','created_at','updated_at','deleted'];
+  if (sheet.getLastRow() === 0) sheet.appendRow(headers);
+  const data = sheet.getDataRange().getValues();
+  const idMap = new Map();
+  for (let i = 1; i < data.length; i++) idMap.set(String(data[i][0]), i + 1);
+  const txs = Array.isArray(body.transactions) ? body.transactions : [];
+  txs.forEach(t => {
+    const row = headers.map(h => t[h] ?? '');
+    const rowIdx = idMap.get(String(t.tx_id));
+    if (rowIdx) sheet.getRange(rowIdx, 1, 1, headers.length).setValues([row]);
+    else sheet.appendRow(row);
+  });
+  if (body.pet_state) {
+    const pSheet = ss.getSheetByName('pet_state') || ss.insertSheet('pet_state');
+    const pHeaders = ['id','variant','xp','coins','streak','lastRecordDate','mood','unlocked_json','equipped_json','perCat_json','updated_at','actor'];
+    if (pSheet.getLastRow() === 0) pSheet.appendRow(pHeaders);
+    const p = body.pet_state;
+    const pRow = [
+      'shared_cat', p.variant || 'calico', Number(p.xp || 0), Number(p.coins || 0),
+      Number(p.streak || 0), p.lastRecordDate || '', p.mood || '開心',
+      JSON.stringify(p.unlocked || []), JSON.stringify(p.equipped || {}),
+      p.perCat_json || '{}', p.updated_at || new Date().toISOString(), body.actor || ''
+    ];
+    const pData = pSheet.getDataRange().getValues();
+    let found = false;
+    for (let i = 1; i < pData.length; i++) {
+      if (String(pData[i][0]) === 'shared_cat') {
+        pSheet.getRange(i + 1, 1, 1, pHeaders.length).setValues([pRow]);
+        found = true;
+        break;
+      }
+    }
+    if (!found) pSheet.appendRow(pRow);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, count: txs.length }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+  const defaultState = () => ({
+    ledger: "shared",
+    txs: [],
+    pendingQueue: [],
+    lastSync: "",
+    syncConfig: { gasUrl: "", sharedKey: "" },
+    pet: {
+      xp: 0, coins: 40, streak: 0, lastRecordDate: "",
+      mood: "開心", unlocked: ["hat_sprout"],
+      equipped: { hat: "hat_sprout", scarf: "", bg: "#ffffff" }
+    }
+  });
+
+  let state = loadState();
+  let draft = { type: "expense", amount: 0, category: "餐飲", note: "", hasStroke: false };
+  let recognition = null;
+  let isRecording = false;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      return { ...defaultState(), ...JSON.parse(raw) };
+    } catch { return defaultState(); }
+  }
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    updateSyncBadge();
+  }
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+  function detectOS() {
+    const ua = navigator.userAgent || "";
+    if (/iPhone|iPad|iPod/i.test(ua)) return "iOS";
+    if (/Android/i.test(ua)) return "Android";
+    return "Web";
+  }
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  }
+  function monthStr() { return todayStr().slice(0, 7); }
+  function uuid() {
+    return (crypto.randomUUID ? crypto.randomUUID() : "tx-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+  }
+
+  function renderPetSVG(targetId) {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    const eq = state.pet.equipped || {};
+    const bg = eq.bg || "#ffffff";
+    const hatColor = eq.hat === "hat_crown" ? "#eab308" : "#16a34a";
+    const hasScarf = eq.scarf === "scarf_teal";
+    el.style.background = bg;
+    el.innerHTML = `
+      <svg viewBox="0 0 100 100" width="82%" height="82%">
+        <ellipse cx="50" cy="64" rx="26" ry="22" fill="#ffffff" stroke="#0f172a" stroke-width="3.5"/>
+        <circle cx="50" cy="36" r="18" fill="#ffffff" stroke="#0f172a" stroke-width="3.5"/>
+        <polygon points="62,36 78,40 62,46" fill="#f59e0b" stroke="#0f172a" stroke-width="2.5"/>
+        <circle cx="45" cy="33" r="2.8" fill="#0f172a"/>
+        ${hasScarf ? '<rect x="34" y="50" width="32" height="8" rx="4" fill="#0d9488"/>' : ''}
+        ${eq.hat === 'hat_crown'
+          ? `<polygon points="36,20 42,9 50,17 58,9 64,20" fill="${hatColor}" stroke="#0f172a" stroke-width="2"/>`
+          : `<path d="M50,18 Q58,6 64,14 Q56,19 50,18 Z" fill="${hatColor}"/>`}
+      </svg>`;
+  }
+
+  function calcLevel(xp) {
+    const level = Math.floor(xp / 100) + 1;
+    const cur = xp % 100;
+    return { level, cur, need: 100 };
+  }
+
+  function renderPet() {
+    const lv = calcLevel(state.pet.xp);
+    renderPetSVG("petAvatar");
+    renderPetSVG("petAvatarBig");
+    const pt0 = document.getElementById("petTitle"); if (pt0) pt0.textContent = `Lv.${lv.level} 鵝鵝 · ${state.pet.mood}`;
+    const _el_petBigTitle = document.getElementById("petBigTitle"); if (_el_petBigTitle) _el_petBigTitle.textContent = `Lv.${lv.level} 鵝鵝 · ${state.pet.mood}`;
+    document.getElementById("xpFill").style.width = `${lv.cur}%`;
+    document.getElementById("xpText").textContent = `EXP ${lv.cur} / ${lv.need}`;
+    document.getElementById("coinText").textContent = `🪙 ${state.pet.coins} 幣`;
+    document.getElementById("streakBadge").textContent = `🔥 連續 ${state.pet.streak} 天`;
+
+    const shop = document.getElementById("shopGrid");
+    shop.innerHTML = SHOP_ITEMS.map(item => {
+      const unlocked = state.pet.unlocked.includes(item.id);
+      const equipped = state.pet.equipped[item.slot] === item.id;
+      return `
+        <div class="shop-item ${equipped ? "equipped" : ""}">
+          <div style="font-weight:800;">${item.name}</div>
+          <div class="hint">${unlocked ? (equipped ? "使用中" : "已解鎖") : `🪙 ${item.cost} 幣`}</div>
+          <button class="btn sm ${equipped ? "" : "primary"}" data-shop="${item.id}">
+            ${equipped ? "卸下" : (unlocked ? "穿戴" : "解鎖")}
+          </button>
+        </div>`;
+    }).join("");
+  }
+
+  function renderCategories() {
+    const grid = document.getElementById("catGrid");
+    grid.innerHTML = CATEGORIES.map(c =>
+      `<button class="cat-chip ${draft.category === c ? "active" : ""}" data-cat="${c}">${c}</button>`
+    ).join("");
+  }
+
+  function renderDraft() {
+    document.getElementById("amountDisplay").textContent = `$${draft.amount.toLocaleString()}`;
+    document.getElementById("btnTypeExpense").classList.toggle("active", draft.type === "expense");
+    document.getElementById("btnTypeIncome").classList.toggle("active", draft.type === "income");
+    renderCategories();
+  }
+
+  function renderStatsAndList() {
+    const ledger = state.ledger;
+    const activeTxs = state.txs.filter(t => !t.deleted && t.ledger_id === ledger);
+    const today = todayStr();
+    const month = monthStr();
+
+    let todayExp = 0, monthExp = 0, monthInc = 0;
+    activeTxs.forEach(t => {
+      const d = (t.created_at || "").slice(0, 10);
+      if (t.type === "expense") {
+        if (d === today) todayExp += Number(t.amount || 0);
+        if (d.startsWith(month)) monthExp += Number(t.amount || 0);
+      } else if (d.startsWith(month)) {
+        monthInc += Number(t.amount || 0);
+      }
+    });
+
+    const stTodayEl = document.getElementById("statToday");
+    const stMonthEl = document.getElementById("statMonth");
+    if (stTodayEl) stTodayEl.textContent = `$${todayExp.toLocaleString()}`;
+    if (stMonthEl) stMonthEl.textContent = `$${monthExp.toLocaleString()}`;
+    const bal = monthInc - monthExp;
+    const balEl = document.getElementById("statBalance");
+    if (balEl) {
+      balEl.textContent = `${bal >= 0 ? "" : "-"}$${Math.abs(bal).toLocaleString()}`;
+      balEl.style.color = bal >= 0 ? "#15803d" : "#be123c";
+    }
+
+    const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+    const ft = document.getElementById("filterType").value;
+    const filtered = activeTxs
+      .filter(t => ft === "all" || t.type === ft)
+      .filter(t => !q || `${t.note} ${t.category} ${t.actor}`.toLowerCase().includes(q))
+      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+
+    const list = document.getElementById("txList");
+    if (!filtered.length) {
+      list.innerHTML = `<div class="card hint" style="text-align:center;">目前沒有明細，回到「記帳」用數字鍵、語音或手寫入帳吧！</div>`;
+      return;
+    }
+    list.innerHTML = filtered.map(t => `
+      <div class="tx-item">
+        <div class="tx-left">
+          <div class="tx-title">
+            <span>${t.note || t.category}</span>
+            <span class="badge">${t.category}</span>
+            <span class="badge">${t.actor === "wife" ? "👩 老婆" : "👨 老公"}</span>
+          </div>
+          <div class="tx-sub">${(t.created_at || "").replace("T", " ").slice(0, 16)} · ${t.device_os || ""}</div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amt ${t.type}">${t.type === "expense" ? "-" : "+"}$${Number(t.amount).toLocaleString()}</div>
+          <button class="btn sm danger" data-del="${t.tx_id}" style="margin-top:4px;">刪除</button>
+        </div>
+      </div>`).join("");
+  }
+
+  function updateSyncBadge() {
+    const n = state.pendingQueue.length;
+    const badge = document.getElementById("syncBadge");
+    badge.textContent = n ? `待同步 ${n}` : "已同步";
+    badge.className = n ? "badge warn" : "badge";
+  }
+
+  function parseVoiceText(text) {
+    const amtMatch = text.match(/(\d[\d,]*)/);
+    if (amtMatch) draft.amount = Number(amtMatch[1].replace(/,/g, ""));
+    if (/收入|薪水|轉帳進來|入帳/.test(text)) draft.type = "income";
+    const map = [
+      ["咖啡|拿鐵|飲料|手搖|茶", "咖啡飲料"],
+      ["餐|飯|麵|早餐|午餐|晚餐|便當|吃", "餐飲"],
+      ["捷運|公車|高鐵|加油|停車|悠遊卡", "交通"],
+      ["美甲|材料|凝膠|工作室", "工作室"],
+      ["水費|電費|瓦斯|網路|房租", "居家水電"],
+      ["藥|診所|牙醫|醫院", "醫療保健"],
+    ];
+    for (const [re, cat] of map) {
+      if (new RegExp(re).test(text)) { draft.category = cat; break; }
+    }
+    draft.note = text.trim();
+    document.getElementById("noteInput").value = draft.note;
+    renderDraft();
+  }
+
+  function saveTransaction() {
+    const note = document.getElementById("noteInput").value.trim() || draft.note || draft.category;
+    const actor = document.getElementById("actorSelect").value;
+    if (!draft.amount || draft.amount <= 0) {
+      toast("請先輸入大於 0 的金額");
+      return;
+    }
+    const now = new Date().toISOString();
+    const txDate = (txDateInput && txDateInput.value) || draft.date || todayStr();
+    const txPay = (paymentSelect && paymentSelect.value) || draft.payment || "現金";
+    const tx = {
+      tx_id: uuid(),
+      ledger_id: state.ledger,
+      type: draft.type,
+      amount: draft.amount,
+      category: draft.category,
+      payment: txPay,
+      note,
+      raw_transcript: draft.note || note,
+      actor,
+      device_os: detectOS(),
+      created_at: `${txDate}T${now.slice(11)}`,
+      updated_at: now,
+      deleted: false
+    };
+    state.txs.unshift(tx);
+    state.pendingQueue.push(tx);
+
+    // 養成獎勵
+    const today = todayStr();
+    if (state.pet.lastRecordDate !== today) {
+      state.pet.streak = (state.pet.streak || 0) + 1;
+      state.pet.lastRecordDate = today;
+    }
+    state.pet.xp += 15;
+    state.pet.coins += 10;
+    state.pet.mood = "元氣滿滿";
+
+    draft.amount = 0;
+    draft.note = "";
+    document.getElementById("noteInput").value = "";
+    saveState();
+    renderDraft();
+    renderPet();
+    renderStatsAndList();
+    toast(`已記 ${tx.type === "expense" ? "-" : "+"}$${tx.amount}（+15 EXP）`);
+    if (state.syncConfig.gasUrl && navigator.onLine) syncToCloud(false);
+  }
+
+  function undoLastTx() {
+    const idx = state.txs.findIndex(t => !t.deleted && t.ledger_id === state.ledger);
+    if (idx === -1) return toast("沒有可撤銷的明細");
+    const target = state.txs[idx];
+    target.deleted = true;
+    target.updated_at = new Date().toISOString();
+    state.pendingQueue.push(target);
+    saveState();
+    renderStatsAndList();
+    toast(`已撤銷「${target.note}」`);
+  }
+
+  async function syncToCloud(showToast = true) {
+    const url = (state.syncConfig.gasUrl || "").trim();
+    if (!url) {
+      if (showToast) toast("請先到「雲端」分頁填入 GAS 網址");
+      return;
+    }
+    const badge = document.getElementById("syncBadge");
+    badge.textContent = "同步中...";
+    badge.className = "badge syncing";
+    try {
+      const queue = state.pendingQueue.length ? state.pendingQueue : state.txs.slice(0, 20);
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: state.syncConfig.sharedKey || "",
+          transactions: queue
+        })
+      });
+      state.pendingQueue = [];
+      state.lastSync = new Date().toISOString();
+      saveState();
+      if (showToast) toast("已送出雲端同步");
+    } catch {
+      updateSyncBadge();
+      if (showToast) toast("同步失敗，已保留在離線佇列");
+    }
+  }
+
+  async function pullFromCloud() {
+    const url = (state.syncConfig.gasUrl || "").trim();
+    if (!url) return toast("請先填入 GAS 網址");
+    try {
+      const keyParam = state.syncConfig.sharedKey ? `&key=${encodeURIComponent(state.syncConfig.sharedKey)}` : "";
+      const res = await fetch(`${url}?since=${encodeURIComponent(state.lastSync || "")}${keyParam}`);
+      const data = await res.json();
+      if (data && Array.isArray(data.items)) {
+        const map = new Map(state.txs.map(t => [t.tx_id, t]));
+        data.items.forEach(item => {
+          const prev = map.get(item.tx_id);
+          if (!prev || String(item.updated_at || "") >= String(prev.updated_at || "")) {
+            map.set(item.tx_id, { ...item, amount: Number(item.amount || 0), deleted: String(item.deleted) === "true" || item.deleted === true });
+          }
+        });
+        state.txs = Array.from(map.values());
+        state.lastSync = new Date().toISOString();
+        saveState();
+        renderStatsAndList();
+        toast(`已拉取 ${data.items.length} 筆雲端資料`);
+      }
+    } catch {
+      toast("拉取失敗，請確認 GAS 部署權限為「所有人」");
+    }
+  }
+
+  // 手寫畫布（防呆：v13 移除內嵌畫布後不拋錯）
+  const pad = document.getElementById("drawPad");
+  if (pad) {
+    const pctx = pad.getContext("2d");
+    let drawing = false;
+    function getPos(e) {
+      const r = pad.getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      return {
+        x: ((pt.clientX - r.left) / r.width) * pad.width,
+        y: ((pt.clientY - r.top) / r.height) * pad.height
+      };
+    }
+    pad.addEventListener("pointerdown", e => { drawing = true; const p = getPos(e); pctx.beginPath(); pctx.moveTo(p.x, p.y); });
+    pad.addEventListener("pointermove", e => {
+      if (!drawing) return;
+      const p = getPos(e);
+      pctx.lineWidth = 5; pctx.lineCap = "round"; pctx.strokeStyle = "#0f172a";
+      pctx.lineTo(p.x, p.y); pctx.stroke();
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => pad.addEventListener(ev, () => { drawing = false; }));
+    const btnCP = document.getElementById("btnClearPad");
+    if (btnCP) btnCP.onclick = () => { pctx.clearRect(0, 0, pad.width, pad.height); draft.hasStroke = false; };
+    const btnES = document.getElementById("btnExtractStroke");
+    if (btnES) btnES.onclick = () => {
+      draft.hasStroke = true;
+      const cur = document.getElementById("noteInput").value.trim();
+      if (!cur) document.getElementById("noteInput").value = "手寫備註";
+      toast("已帶入筆畫備註，請用下方數字鍵輸入金額");
+    };
+  }
+
+  // 語音辨識
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  document.getElementById("btnVoice").onclick = () => {
+    const btn = document.getElementById("btnVoice");
+    if (!SR) {
+      toast("此瀏覽器不支援即時語音，請改用數字鍵或手寫");
+      return;
+    }
+    if (isRecording && recognition) { recognition.stop(); return; }
+    recognition = new SR();
+    recognition.lang = "zh-TW";
+    recognition.interimResults = false;
+    isRecording = true;
+    btn.classList.add("recording");
+    btn.textContent = "⏹ 聆聽中... 點一下停止";
+    recognition.onresult = ev => {
+      const txt = ev.results[0][0].transcript || "";
+      document.getElementById("voiceStatus").textContent = `辨識結果：「${txt}」`;
+      parseVoiceText(txt);
+    };
+    recognition.onend = () => {
+      isRecording = false;
+      btn.classList.remove("recording");
+      btn.textContent = "🎙️ 點一下開始說（例：午餐 135 刷玉山）";
+    };
+    recognition.onerror = () => { toast("語音辨識未啟動，請確認麥克風權限"); };
+    recognition.start();
+  };
+
+  // 事件綁定
+  document.querySelectorAll(".nav-btn").forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll(".nav-btn").forEach(x => x.classList.remove("active"));
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      b.classList.add("active");
+      document.getElementById(`view-${b.dataset.tab}`).classList.add("active");
+      if (b.dataset.tab === "list") renderStatsAndList();
+      if (b.dataset.tab === "stats") renderStatsView();
+      if (b.dataset.tab === "pet") renderPet();
+    };
+  });
+
+  document.querySelectorAll(".mode-tab").forEach(t => {
+    t.onclick = () => {
+      document.querySelectorAll(".mode-tab").forEach(x => x.classList.remove("active"));
+      document.querySelectorAll(".input-panel").forEach(p => p.classList.remove("active"));
+      t.classList.add("active");
+      document.getElementById(`panel-${t.dataset.mode}`).classList.add("active");
+      document.getElementById("amountModeLabel").textContent =
+        t.dataset.mode === "voice" ? "語音＋數字鍵" : (t.dataset.mode === "draw" ? "手寫＋數字鍵" : "大數字鍵輸入");
+    };
+  });
+
+  document.getElementById("btnTypeExpense").onclick = () => { draft.type = "expense"; renderDraft(); };
+  document.getElementById("btnTypeIncome").onclick = () => { draft.type = "income"; renderDraft(); };
+  document.getElementById("catGrid").onclick = e => {
+    const chip = e.target.closest("[data-cat]");
+    if (!chip) return;
+    draft.category = chip.dataset.cat;
+    renderDraft();
+  };
+  document.getElementById("numpad").onclick = e => {
+    const key = e.target.closest("[data-k]");
+    if (!key) return;
+    const k = key.dataset.k;
+    if (k === "clear") draft.amount = 0;
+    else if (k === "back") draft.amount = Math.floor(draft.amount / 10);
+    else if (k === "00") draft.amount = Math.min(99999999, draft.amount * 100);
+    else if (k === "+100") draft.amount = Math.min(99999999, draft.amount + 100);
+    else if (k === "undo") { undoLastTx(); return; }
+    else draft.amount = Math.min(99999999, draft.amount * 10 + Number(k));
+    renderDraft();
+  };
+  document.getElementById("btnSaveTx").onclick = saveTransaction;
+
+  document.getElementById("ledgerSelect").value = state.ledger;
+  document.getElementById("ledgerSelect").onchange = e => {
+    state.ledger = e.target.value;
+    saveState();
+    renderCategories();
+    renderStatsAndList();
+    renderStatsView();
+  };
+
+  document.getElementById("searchInput").oninput = renderStatsAndList;
+  document.getElementById("filterType").onchange = renderStatsAndList;
+  document.getElementById("txList").onclick = e => {
+    const btn = e.target.closest("[data-del]");
+    if (!btn) return;
+    const tx = state.txs.find(x => x.tx_id === btn.dataset.del);
+    if (!tx) return;
+    tx.deleted = true;
+    tx.updated_at = new Date().toISOString();
+    state.pendingQueue.push(tx);
+    saveState();
+    renderStatsAndList();
+    toast("已刪除明細");
+  };
+
+  document.getElementById("btnExportCsv").onclick = () => {
+    const rows = [["tx_id","ledger_id","type","amount","category","note","actor","device_os","created_at"]];
+    state.txs.filter(t => !t.deleted).forEach(t =>
+      rows.push([t.tx_id,t.ledger_id,t.type,t.amount,t.category,t.note,t.actor,t.device_os,t.created_at])
+    );
+    const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `gege-ledger-${todayStr()}.csv`;
+    a.click();
+  };
+  document.getElementById("btnExportJson").onclick = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `gege-ledger-${todayStr()}.json`;
+    a.click();
+  };
+
+  document.getElementById("btnFeedPet").onclick = () => {
+    if (state.pet.coins < 20) return toast("金幣不足 20，先記帳賺幣吧！");
+    state.pet.coins -= 20;
+    state.pet.xp += 35;
+    state.pet.mood = "吃飽超開心";
+    saveState();
+    renderPet();
+    toast("餵食成功！+35 EXP");
+  };
+  document.getElementById("btnPetTalk").onclick = () => {
+    const lines = ["鵝鵝：今天也一起省錢！", "鵝鵝：記帳記得標註是誰付的喔～", "鵝鵝：超支也不扣等，慢慢來！"];
+    toast(lines[Math.floor(Math.random() * lines.length)]);
+  };
+  document.getElementById("shopGrid").onclick = e => {
+    const btn = e.target.closest("[data-shop]");
+    if (!btn) return;
+    const item = SHOP_ITEMS.find(x => x.id === btn.dataset.shop);
+    if (!item) return;
+    if (!state.pet.unlocked.includes(item.id)) {
+      if (state.pet.coins < item.cost) return toast("金幣不足");
+      state.pet.coins -= item.cost;
+      state.pet.unlocked.push(item.id);
+      state.pet.equipped[item.slot] = item.id;
+    } else if (state.pet.equipped[item.slot] === item.id) {
+      state.pet.equipped[item.slot] = item.slot === "hat" ? "hat_sprout" : (item.slot === "bg" ? "#ffffff" : "");
+    } else {
+      state.pet.equipped[item.slot] = item.id;
+    }
+    saveState();
+    renderPet();
+  };
+
+  document.getElementById("gasUrlInput").value = state.syncConfig.gasUrl || "";
+  document.getElementById("sharedKeyInput").value = state.syncConfig.sharedKey || "";
+  document.getElementById("gasTemplateBox").textContent = GAS_TEMPLATE;
+  document.getElementById("btnSaveSync").onclick = () => {
+    state.syncConfig.gasUrl = document.getElementById("gasUrlInput").value.trim();
+    state.syncConfig.sharedKey = document.getElementById("sharedKeyInput").value.trim();
+    saveState();
+    toast("雲端設定已儲存");
+  };
+  document.getElementById("btnSyncNow").onclick = () => syncToCloud(true);
+  document.getElementById("btnPullCloud").onclick = pullFromCloud;
+  document.getElementById("btnCopyGas").onclick = () => {
+    navigator.clipboard?.writeText(GAS_TEMPLATE);
+    toast("已複製 GAS 範本");
+  };
+
+  // 動態注入簡易 Manifest（支援 PWA 安裝體驗）
+  try {
+    const manifest = {
+      name: "鵝鵝記帳 PWA",
+      short_name: "鵝鵝記帳",
+      display: "standalone",
+      background_color: "#f6f7f9",
+      theme_color: "#0f766e",
+      icons: [{ src: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#0f766e"/><text x="64" y="84" font-size="68" text-anchor="middle">🪿</text></svg>'), sizes: "128x128", type: "image/svg+xml" }]
+    };
+    const link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+    document.head.appendChild(link);
+  } catch {}
+
+
+  // ================= 統計分析（日/月/年、週比較、月比較、圓餅圖、曲線圖） =================
+  const PIE_COLORS = ["#0f766e", "#f59e0b", "#e11d48", "#0284c7", "#8b5cf6", "#16a34a", "#ea580c", "#64748b"];
+  let statsGran = "day";
+
+  const statsDateEl = document.getElementById("statsDateInput");
+  if (statsDateEl && !statsDateEl.value) statsDateEl.value = todayStr();
+
+  function parseLocalDate(str) {
+    const [y, m, d] = (str || todayStr()).split("-").map(Number);
+    return new Date(y || 2026, (m || 1) - 1, d || 1);
+  }
+  function fmtDate(dt) {
+    return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
+  }
+  function getWeekRange(baseDate) {
+    const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+    const day = (d.getDay() + 6) % 7; // Monday = 0
+    const start = new Date(d); start.setDate(d.getDate() - day);
+    const end = new Date(start); end.setDate(start.getDate() + 6);
+    return { start, end };
+  }
+  function sumRange(txs, type, startStr, endStr) {
+    return txs
+      .filter(t => !t.deleted && t.ledger_id === state.ledger && t.type === type)
+      .filter(t => {
+        const ds = (t.created_at || "").slice(0, 10);
+        return ds >= startStr && ds <= endStr;
+      })
+      .reduce((acc, t) => acc + Number(t.amount || 0), 0);
+  }
+  function formatDelta(cur, prev) {
+    if (prev === 0 && cur === 0) return { text: "與前期持平 (0%)", cls: "" };
+    if (prev === 0) return { text: `較前期 +$${cur.toLocaleString()}`, cls: "delta-up" };
+    const diff = cur - prev;
+    const pct = ((diff / prev) * 100).toFixed(1);
+    const sign = diff > 0 ? "+" : "";
+    return {
+      text: `較前期 ${sign}$${diff.toLocaleString()} (${sign}${pct}%)`,
+      cls: diff > 0 ? "delta-up" : (diff < 0 ? "delta-down" : "")
+    };
+  }
+
+  function drawPieChart(canvas, legendEl, catMap) {
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const entries = Object.entries(catMap).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    const total = entries.reduce((s, [, v]) => s + v, 0);
+
+    if (!entries.length || total <= 0) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "bold 15px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("此區間尚無資料", w / 2, h / 2);
+      legendEl.innerHTML = "";
+      return;
+    }
+
+    const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.38;
+    let startAngle = -Math.PI / 2;
+    legendEl.innerHTML = "";
+
+    entries.forEach(([cat, val], idx) => {
+      const color = PIE_COLORS[idx % PIE_COLORS.length];
+      const slice = (val / total) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, startAngle, startAngle + slice);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      startAngle += slice;
+
+      const pct = ((val / total) * 100).toFixed(1);
+      legendEl.innerHTML += `<span class="legend-item"><span class="legend-dot" style="background:${color}"></span>${cat} $${val.toLocaleString()} (${pct}%)</span>`;
+    });
+
+    // 甜甜圈中心挖空
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.52, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "800 14px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("總計", cx, cy - 4);
+    ctx.font = "900 15px sans-serif";
+    ctx.fillText(`$${total.toLocaleString()}`, cx, cy + 16);
+  }
+
+  function drawLineChart(canvas, series) {
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    if (!series.length) return;
+
+    const padL = 52, padR = 18, padT = 18, padB = 34;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const maxVal = Math.max(100, ...series.map(s => s.value));
+
+    // 格線
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (plotH * i) / 4;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      const val = Math.round(maxVal * (1 - i / 4));
+      ctx.fillStyle = "#64748b";
+      ctx.font = "11px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(`$${val.toLocaleString()}`, padL - 6, y + 4);
+    }
+
+    // 折線與面積
+    const pts = series.map((s, i) => {
+      const x = padL + (series.length === 1 ? plotW / 2 : (plotW * i) / (series.length - 1));
+      const y = padT + plotH * (1 - s.value / maxVal);
+      return { x, y, label: s.label, value: s.value };
+    });
+
+    ctx.beginPath();
+    pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+    ctx.lineTo(pts[pts.length - 1].x, padT + plotH);
+    ctx.lineTo(pts[0].x, padT + plotH);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(15, 118, 110, 0.12)";
+    ctx.fill();
+
+    ctx.beginPath();
+    pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+    ctx.strokeStyle = "#0f766e";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    pts.forEach((p, i) => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#0f766e";
+      ctx.fill();
+
+      const step = Math.ceil(pts.length / 7);
+      if (i % step === 0 || i === pts.length - 1) {
+        ctx.fillStyle = "#475569";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(p.label, p.x, h - 10);
+      }
+    });
+  }
+
+  function renderStatsView() {
+    const baseDate = parseLocalDate(statsDateEl.value);
+    const type = document.getElementById("statsTypeSelect").value || "expense";
+    const y = baseDate.getFullYear();
+    const m = baseDate.getMonth();
+    const dStr = fmtDate(baseDate);
+    const mStr = dStr.slice(0, 7);
+    const yStr = String(y);
+
+    const activeTxs = state.txs.filter(t => !t.deleted && t.ledger_id === state.ledger && t.type === type);
+
+    let periodTxs = [], periodLabel = "", avgDiv = 1, avgLabel = "日均";
+    if (statsGran === "day") {
+      periodTxs = activeTxs.filter(t => (t.created_at || "").slice(0, 10) === dStr);
+      periodLabel = `${dStr} ${type === "expense" ? "支出" : "收入"}`;
+      avgDiv = 1; avgLabel = "當日筆均";
+    } else if (statsGran === "month") {
+      periodTxs = activeTxs.filter(t => (t.created_at || "").slice(0, 7) === mStr);
+      periodLabel = `${mStr} ${type === "expense" ? "支出" : "收入"}`;
+      avgDiv = new Date(y, m + 1, 0).getDate(); avgLabel = "月均/日";
+    } else {
+      periodTxs = activeTxs.filter(t => (t.created_at || "").slice(0, 4) === yStr);
+      periodLabel = `${yStr}年 ${type === "expense" ? "支出" : "收入"}`;
+      avgDiv = 12; avgLabel = "年均/月";
+    }
+
+    const total = periodTxs.reduce((s, t) => s + Number(t.amount || 0), 0);
+    const avg = statsGran === "day"
+      ? (periodTxs.length ? Math.round(total / periodTxs.length) : 0)
+      : Math.round(total / avgDiv);
+
+    document.getElementById("stLabelMain").textContent = periodLabel;
+    document.getElementById("stValMain").textContent = `$${total.toLocaleString()}`;
+    document.getElementById("stLabelAvg").textContent = avgLabel;
+    document.getElementById("stValAvg").textContent = `$${avg.toLocaleString()}`;
+    document.getElementById("stValCount").textContent = String(periodTxs.length);
+
+    // 週比較（支出）
+    const curW = getWeekRange(baseDate);
+    const prevWStart = new Date(curW.start); prevWStart.setDate(prevWStart.getDate() - 7);
+    const prevWEnd = new Date(curW.end); prevWEnd.setDate(prevWEnd.getDate() - 7);
+    const wCur = sumRange(state.txs, "expense", fmtDate(curW.start), fmtDate(curW.end));
+    const wPrev = sumRange(state.txs, "expense", fmtDate(prevWStart), fmtDate(prevWEnd));
+    const wCmp = formatDelta(wCur, wPrev);
+    document.getElementById("cmpWeekVal").textContent = `$${wCur.toLocaleString()}`;
+    const wEl = document.getElementById("cmpWeekDelta");
+    wEl.textContent = `${wCmp.text} (上週 $${wPrev.toLocaleString()})`;
+    wEl.className = `d ${wCmp.cls}`;
+
+    // 月比較（支出）
+    const mCurStart = fmtDate(new Date(y, m, 1));
+    const mCurEnd = fmtDate(new Date(y, m + 1, 0));
+    const mPrevStart = fmtDate(new Date(y, m - 1, 1));
+    const mPrevEnd = fmtDate(new Date(y, m, 0));
+    const mCur = sumRange(state.txs, "expense", mCurStart, mCurEnd);
+    const mPrev = sumRange(state.txs, "expense", mPrevStart, mPrevEnd);
+    const mCmp = formatDelta(mCur, mPrev);
+    document.getElementById("cmpMonthVal").textContent = `$${mCur.toLocaleString()}`;
+    const mEl = document.getElementById("cmpMonthDelta");
+    mEl.textContent = `${mCmp.text} (上月 $${mPrev.toLocaleString()})`;
+    mEl.className = `d ${mCmp.cls}`;
+
+    // 圓餅圖
+    const catMap = {};
+    periodTxs.forEach(t => {
+      const k = t.category || "其他";
+      catMap[k] = (catMap[k] || 0) + Number(t.amount || 0);
+    });
+    drawPieChart(document.getElementById("pieChart"), document.getElementById("pieLegend"), catMap);
+
+    // 曲線圖
+    let series = [];
+    if (statsGran === "day") {
+      document.getElementById("lineChartTitle").textContent = "近 7 日走勢曲線圖";
+      for (let i = 6; i >= 0; i--) {
+        const dt = new Date(y, m, baseDate.getDate() - i);
+        const key = fmtDate(dt);
+        const val = activeTxs.filter(t => (t.created_at || "").slice(0, 10) === key).reduce((s, t) => s + Number(t.amount || 0), 0);
+        series.push({ label: key.slice(5), value: val });
+      }
+    } else if (statsGran === "month") {
+      document.getElementById("lineChartTitle").textContent = `${mStr} 每日走勢曲線圖`;
+      const days = new Date(y, m + 1, 0).getDate();
+      for (let day = 1; day <= days; day++) {
+        const key = `${mStr}-${String(day).padStart(2, "0")}`;
+        const val = activeTxs.filter(t => (t.created_at || "").slice(0, 10) === key).reduce((s, t) => s + Number(t.amount || 0), 0);
+        series.push({ label: `${day}日`, value: val });
+      }
+    } else {
+      document.getElementById("lineChartTitle").textContent = `${yStr} 年各月走勢曲線圖`;
+      for (let mo = 1; mo <= 12; mo++) {
+        const key = `${yStr}-${String(mo).padStart(2, "0")}`;
+        const val = activeTxs.filter(t => (t.created_at || "").slice(0, 7) === key).reduce((s, t) => s + Number(t.amount || 0), 0);
+        series.push({ label: `${mo}月`, value: val });
+      }
+    }
+    drawLineChart(document.getElementById("lineChart"), series);
+  }
+
+  document.getElementById("statsGranularityTabs").onclick = e => {
+    const btn = e.target.closest("[data-gran]");
+    if (!btn) return;
+    statsGran = btn.dataset.gran;
+    document.querySelectorAll("#statsGranularityTabs .stats-tab").forEach(b => b.classList.toggle("active", b === btn));
+    renderStatsView();
+  };
+  statsDateEl.onchange = renderStatsView;
+  document.getElementById("statsTypeSelect").onchange = renderStatsView;
+
+
+  // ================= v3: 帳本分層分類＋五段式本地語音解析 =================
+  const LEDGER_CATEGORIES = {
+    shared: [
+      "餐飲", "咖啡飲料", "交通", "住家水電",
+      "居家修繕", "服飾鞋包", "個人清潔保養", "醫療保健",
+      "育樂休閒", "交際人情", "毛孩用品", "其他"
+    ],
+    studio: [
+      "凝膠與耗材", "工具與設備", "店租水電", "行銷贈品",
+      "進修課程", "稅務規費", "餐飲", "其他"
+    ],
+    personal_husband: [
+      "餐飲", "咖啡飲料", "交通", "服飾鞋包",
+      "訂閱數位", "理財稅費", "醫療保健", "其他"
+    ],
+    personal_wife: [
+      "餐飲", "咖啡飲料", "交通", "服飾鞋包",
+      "美妝保養", "進修課程", "醫療保健", "其他"
+    ]
+  };
+
+  const DEFAULT_ALIASES = {
+    "拿鐵": { ledger: "shared", category: "咖啡飲料", payment: "行動支付" },
+    "美式": { ledger: "shared", category: "咖啡飲料", payment: "行動支付" },
+    "手搖": { ledger: "shared", category: "咖啡飲料", payment: "現金" },
+    "便當": { ledger: "shared", category: "餐飲", payment: "現金" },
+    "午餐": { ledger: "shared", category: "餐飲", payment: "行動支付" },
+    "晚餐": { ledger: "shared", category: "餐飲", payment: "行動支付" },
+    "悠遊卡": { ledger: "shared", category: "交通", payment: "悠遊卡" },
+    "加油": { ledger: "shared", category: "交通", payment: "信用卡" },
+    "停車": { ledger: "shared", category: "交通", payment: "行動支付" },
+    "貓砂": { ledger: "shared", category: "毛孩用品", payment: "行動支付" },
+    "罐頭": { ledger: "shared", category: "毛孩用品", payment: "行動支付" },
+    "飼料": { ledger: "shared", category: "毛孩用品", payment: "行動支付" },
+    "紅包": { ledger: "shared", category: "交際人情", payment: "現金" },
+    "底膠": { ledger: "studio", category: "凝膠與耗材", payment: "信用卡" },
+    "封層": { ledger: "studio", category: "凝膠與耗材", payment: "信用卡" },
+    "卸甲水": { ledger: "studio", category: "凝膠與耗材", payment: "信用卡" },
+    "甲片": { ledger: "studio", category: "凝膠與耗材", payment: "信用卡" },
+    "燈機": { ledger: "studio", category: "工具與設備", payment: "信用卡" }
+  };
+
+  if (!state.aliases || typeof state.aliases !== "object") {
+    state.aliases = { ...DEFAULT_ALIASES };
+  }
+  draft.date = todayStr();
+  draft.payment = "現金";
+  let pendingBatch = [];
+
+  const txDateInput = document.getElementById("txDateInput");
+  const paymentSelect = document.getElementById("paymentSelect");
+  if (txDateInput) {
+    txDateInput.value = draft.date;
+    txDateInput.onchange = () => { draft.date = txDateInput.value || todayStr(); };
+  }
+  if (paymentSelect) {
+    paymentSelect.onchange = () => { draft.payment = paymentSelect.value; };
+  }
+
+  function getActiveCategories() {
+    return LEDGER_CATEGORIES[state.ledger] || LEDGER_CATEGORIES.shared;
+  }
+
+  renderCategories = function() {
+    const cats = getActiveCategories();
+    if (!cats.includes(draft.category)) draft.category = cats[0] || "其他";
+    const grid = document.getElementById("catGrid");
+    grid.innerHTML = cats.map(c =>
+      `<button class="cat-chip ${draft.category === c ? "active" : ""}" data-cat="${c}">${c}</button>`
+    ).join("");
+  };
+
+  function cnNumToDigits(text) {
+    const map = { "零":0,"〇":0,"一":1,"二":2,"兩":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9 };
+    return text.replace(/([一二兩三四五六七八九十百千萬]+)(塊|元|摳)?/g, (full, numStr, unit) => {
+      if (/^[一二兩三四五六七八九]$/.test(numStr) && !unit) return full;
+      let total = 0, cur = 0;
+      for (const ch of numStr) {
+        if (ch in map) cur = map[ch];
+        else if (ch === "十") total += (cur || 1) * 10, cur = 0;
+        else if (ch === "百") total += (cur || 1) * 100, cur = 0;
+        else if (ch === "千") total += (cur || 1) * 1000, cur = 0;
+        else if (ch === "萬") { total = (total + cur) * 10000; cur = 0; }
+      }
+      total += cur;
+      return total > 0 ? String(total) + (unit || "") : full;
+    });
+  }
+
+  function normalizeVoiceText(raw) {
+    let t = String(raw || "").trim();
+    t = t.replace(/(嗯+|啊+|那個|幫我記一下|記帳|花了|大概|左右)/g, " ");
+    t = cnNumToDigits(t);
+    t = t.replace(/(\d+)\s*張小朋友/g, (_, n) => String(Number(n) * 1000));
+    t = t.replace(/\s+/g, " ").trim();
+    return t;
+  }
+
+  function resolveDateOffset(seg) {
+    const d = new Date();
+    if (/前天/.test(seg)) d.setDate(d.getDate() - 2);
+    else if (/昨天/.test(seg)) d.setDate(d.getDate() - 1);
+    return fmtDate(d);
+  }
+
+  function extractPayment(seg) {
+    if (/玉山|中信|國泰|台新|富邦|刷卡|信用卡/.test(seg)) return "信用卡";
+    if (/line\s*pay|街口|全支付|行動支付|apple\s*pay/i.test(seg)) return "行動支付";
+    if (/悠遊卡|捷運|一卡通/.test(seg)) return "悠遊卡";
+    if (/轉帳|匯款/.test(seg)) return "轉帳";
+    return draft.payment || "現金";
+  }
+
+  function extractCategoryAndConfidence(seg) {
+    // 1. 自訂別名表（最高權重）
+    const aliasEntries = Object.entries(state.aliases || {});
+    for (const [kw, cfg] of aliasEntries) {
+      if (kw && seg.includes(kw)) {
+        return { category: cfg.category || "其他", payment: cfg.payment, confidence: 0.95 };
+      }
+    }
+    // 2. 關鍵字規則
+    const rules = [
+      ["咖啡|拿鐵|美式|手搖|飲料|茶", "咖啡飲料"],
+      ["餐|飯|麵|早餐|午餐|晚餐|便當|吃|宵夜", "餐飲"],
+      ["捷運|公車|高鐵|加油|停車|悠遊卡|計程車", "交通"],
+      ["水費|電費|瓦斯|網路|房租|管理費", "住家水電"],
+      ["修繕|油漆|五金|水電工", "居家修繕"],
+      ["衣服|褲子|外套|鞋|包|帽|襯衫", "服飾鞋包"],
+      ["洗髮|沐浴|乳液|防曬|保養|面膜", "個人清潔保養"],
+      ["藥|診所|牙醫|醫院|掛號", "醫療保健"],
+      ["電影|旅遊|門票|球|遊戲|KTV", "育樂休閒"],
+      ["紅包|喜餅|禮盒|請客|送禮", "交際人情"],
+      ["貓|狗|罐頭|飼料|貓砂|寵物", "毛孩用品"],
+      ["凝膠|底膠|封層|卸甲|甲片|美甲", "凝膠與耗材"],
+      ["燈機|磨甲|設備|儀器", "工具與設備"],
+      ["訂閱|netflix|spotify|雲端|會員", "訂閱數位"]
+    ];
+    for (const [re, cat] of rules) {
+      if (new RegExp(re, "i").test(seg)) return { category: cat, confidence: 0.8 };
+    }
+    return { category: getActiveCategories()[0] || "其他", confidence: 0.45 };
+  }
+
+  function parseVoiceSegments(rawText) {
+    const norm = normalizeVoiceText(rawText);
+    if (!norm) return { kind: "empty", items: [] };
+    if (/撤銷上一筆|刪掉剛才那筆|復原上一筆/.test(norm)) return { kind: "command", command: "undo" };
+
+    const segments = norm.split(/(?:跟|還有|另外|順便|再加|以及|、|，|,)/).map(s => s.trim()).filter(Boolean);
+    const items = segments.map(seg => {
+      let type = /收入|薪水|入帳|退款|退稅|股息|營收|收到/.test(seg) ? "income" : "expense";
+      let actor = document.getElementById("actorSelect").value;
+      if (/老婆|老婆|她記/.test(seg)) actor = "wife";
+      else if (/老公|我記|他記/.test(seg)) actor = "husband";
+
+      // 優先抓帶單位金額，否則抓數字
+      const unitMatch = seg.match(/(\d[\d,]*)\s*(?:元|塊|摳)/);
+      const numMatch = seg.match(/(\d[\d,]*)/);
+      const amount = unitMatch ? Number(unitMatch[1].replace(/,/g, "")) : (numMatch ? Number(numMatch[1].replace(/,/g, "")) : 0);
+
+      const hit = extractCategoryAndConfidence(seg);
+      const payment = hit.payment || extractPayment(seg);
+      const date = resolveDateOffset(seg);
+      const conf = (amount > 0 ? 0.4 : 0) + hit.confidence * 0.6;
+
+      return {
+        date, type, amount, category: hit.category, payment, actor,
+        note: seg, raw_transcript: rawText, confidence: Number(conf.toFixed(2))
+      };
+    });
+    return { kind: "transactions", items };
+  }
+
+  parseVoiceText = function(text) {
+    const res = parseVoiceSegments(text);
+    if (res.kind === "command" && res.command === "undo") {
+      undoLastTx();
+      return;
+    }
+    const items = res.items || [];
+    if (!items.length) return;
+    if (items.length === 1) {
+      const it = items[0];
+      draft.type = it.type;
+      draft.amount = it.amount;
+      draft.category = it.category;
+      draft.date = it.date;
+      draft.payment = it.payment;
+      draft.note = it.note;
+      if (txDateInput) txDateInput.value = it.date;
+      if (paymentSelect) paymentSelect.value = it.payment;
+      document.getElementById("actorSelect").value = it.actor;
+      document.getElementById("noteInput").value = it.note;
+      renderDraft();
+      toast(`已解析（信心 ${Math.round(it.confidence * 100)}%）`);
+    } else {
+      pendingBatch = items;
+      renderBatchCard();
+      toast(`拆出 ${items.length} 筆待確認`);
+    }
+  };
+
+  function renderBatchCard() {
+    const card = document.getElementById("batchCard");
+    const rows = document.getElementById("batchRows");
+    if (!pendingBatch.length) {
+      card.classList.remove("show");
+      rows.innerHTML = "";
+      return;
+    }
+    card.classList.add("show");
+    document.getElementById("batchTitle").textContent = `語音拆出 ${pendingBatch.length} 筆待確認`;
+    rows.innerHTML = pendingBatch.map((it, idx) => `
+      <div class="batch-row">
+        <div>
+          <div style="font-weight:800;">${it.note}</div>
+          <div class="hint">${it.category} · ${it.payment} · ${it.date}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span style="font-weight:900;">$${it.amount}</span>
+          <button class="btn sm" data-batch-use="${idx}">帶入</button>
+        </div>
+      </div>`).join("");
+  }
+
+  document.getElementById("batchRows").onclick = e => {
+    const btn = e.target.closest("[data-batch-use]");
+    if (!btn) return;
+    const it = pendingBatch[Number(btn.dataset.batchUse)];
+    if (!it) return;
+    draft = { ...draft, type: it.type, amount: it.amount, category: it.category, date: it.date, payment: it.payment, note: it.note };
+    if (txDateInput) txDateInput.value = it.date;
+    if (paymentSelect) paymentSelect.value = it.payment;
+    document.getElementById("noteInput").value = it.note;
+    renderDraft();
+  };
+  document.getElementById("btnBatchClear").onclick = () => { pendingBatch = []; renderBatchCard(); };
+  document.getElementById("btnBatchSaveAll").onclick = () => {
+    const now = new Date().toISOString();
+    let saved = 0;
+    pendingBatch.forEach(it => {
+      if (!it.amount || it.amount <= 0) return;
+      const tx = {
+        tx_id: uuid(), ledger_id: state.ledger, type: it.type, amount: it.amount,
+        category: it.category, payment: it.payment, note: it.note,
+        raw_transcript: it.raw_transcript || it.note,
+        actor: it.actor, device_os: detectOS(),
+        created_at: `${it.date}T${now.slice(11)}`, updated_at: now, deleted: false
+      };
+      state.txs.unshift(tx);
+      state.pendingQueue.push(tx);
+      saved++;
+    });
+    if (saved) {
+      state.pet.xp += saved * 15;
+      state.pet.coins += saved * 10;
+      saveState();
+      renderPet();
+      renderStatsAndList();
+      renderStatsView();
+    }
+    pendingBatch = [];
+    renderBatchCard();
+    toast(`已批次入帳 ${saved} 筆`);
+  };
+
+  document.getElementById("btnParseFallback").onclick = () => {
+    const txt = document.getElementById("voiceFallbackInput").value.trim();
+    if (!txt) return toast("請先輸入語音逐字稿");
+    document.getElementById("voiceStatus").textContent = `解析語句：「${txt}」`;
+    parseVoiceText(txt);
+  };
+
+  function renderAliasList() {
+    const box = document.getElementById("aliasList");
+    const entries = Object.entries(state.aliases || {});
+    box.innerHTML = entries.slice(0, 20).map(([k, v]) => `
+      <div class="alias-row">
+        <span><b>${k}</b> → ${v.category}（${v.ledger || "shared"}）</span>
+        <button class="btn sm danger" data-del-alias="${k}">刪</button>
+      </div>`).join("");
+  }
+  document.getElementById("btnLearnAlias").onclick = () => {
+    const kw = (document.getElementById("noteInput").value || draft.note || "").trim();
+    if (!kw) return toast("請先在品項/備註填入關鍵字");
+    state.aliases[kw] = { ledger: state.ledger, category: draft.category, payment: draft.payment };
+    saveState();
+    renderAliasList();
+    toast(`已記住「${kw}」→ ${draft.category}`);
+  };
+  document.getElementById("btnAddAlias").onclick = () => {
+    const k = document.getElementById("newAliasWord").value.trim();
+    const c = document.getElementById("newAliasCat").value.trim();
+    if (!k || !c) return toast("請填寫關鍵字與分類");
+    state.aliases[k] = { ledger: state.ledger, category: c, payment: draft.payment };
+    document.getElementById("newAliasWord").value = "";
+    document.getElementById("newAliasCat").value = "";
+    saveState();
+    renderAliasList();
+    toast("別名已更新");
+  };
+  document.getElementById("aliasList").onclick = e => {
+    const btn = e.target.closest("[data-del-alias]");
+    if (!btn) return;
+    delete state.aliases[btn.dataset.delAlias];
+    saveState();
+    renderAliasList();
+  };
+  document.getElementById("btnResetAliases").onclick = () => {
+    state.aliases = { ...DEFAULT_ALIASES };
+    saveState();
+    renderAliasList();
+    toast("已恢復預設別名表");
+  };
+  renderAliasList();
+
+
+  // ================= v4: 可愛貓咪養成（4花色＋3階段＋配件/玩具/貓窩） =================
+  const CAT_VARIANTS = {
+    calico: { name: "三花貓", base: "#fff7ed", patch1: "#ea580c", patch2: "#1e293b", ear: "#ffedd5" },
+    white:  { name: "白貓",   base: "#ffffff", patch1: "#fce7f3", patch2: "#e2e8f0", ear: "#fbcfe8" },
+    black:  { name: "黑貓",   base: "#1e293b", patch1: "#0f172a", patch2: "#334155", ear: "#475569" },
+    tabby:  { name: "虎斑貓", base: "#d6b89c", patch1: "#7c5838", patch2: "#5c3d24", ear: "#e7c9ad" }
+  };
+
+  SHOP_ITEMS.length = 0;
+  SHOP_ITEMS.push(
+    { id: "acc_bell",    name: "🔔 鈴鐺項圈", cost: 0,   slot: "acc", color: "#f59e0b" },
+    { id: "acc_crown",   name: "👑 小皇冠",   cost: 80,  slot: "acc", color: "#eab308" },
+    { id: "acc_scarf",   name: "🧣 針織圍巾", cost: 60,  slot: "acc", color: "#0d9488" },
+    { id: "toy_feather", name: "🪶 逗貓棒",   cost: 50,  slot: "toy", color: "#ec4899" },
+    { id: "toy_ball",    name: "🧶 毛線球",   cost: 70,  slot: "toy", color: "#8b5cf6" },
+    { id: "bed_felt",    name: "🏠 羊毛貓窩", cost: 100, slot: "bed", color: "#d97706" },
+    { id: "bed_igloo",   name: "⛺ 太空艙貓窩", cost: 150, slot: "bed", color: "#0284c7" },
+    { id: "bg_room",     name: "☀️ 陽光窗台", cost: 120, slot: "bg",  color: "#fef9c3" }
+  );
+
+  if (!state.pet.variant || !CAT_VARIANTS[state.pet.variant]) state.pet.variant = "calico";
+  if (!state.pet.equipped) state.pet.equipped = {};
+  if (!("acc" in state.pet.equipped)) state.pet.equipped.acc = "acc_bell";
+  if (!("toy" in state.pet.equipped)) state.pet.equipped.toy = "";
+  if (!("bed" in state.pet.equipped)) state.pet.equipped.bed = "";
+  if (!("bg" in state.pet.equipped)) state.pet.equipped.bg = "#ffffff";
+  if (!Array.isArray(state.pet.unlocked) || !state.pet.unlocked.includes("acc_bell")) {
+    state.pet.unlocked = Array.from(new Set([...(state.pet.unlocked || []), "acc_bell"]));
+  }
+
+  function getCatStage(level) {
+    if (level >= 10) return { label: "完全體", aura: true, scale: 1.08 };
+    if (level >= 5)  return { label: "成熟期", aura: false, scale: 1.0 };
+    return { label: "成長期", aura: false, scale: 0.9 };
+  }
+
+  renderPetSVG = function(targetId) {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    const eq = state.pet.equipped || {};
+    const v = CAT_VARIANTS[state.pet.variant] || CAT_VARIANTS.calico;
+    const lv = calcLevel(state.pet.xp).level;
+    const stage = getCatStage(lv);
+    const stroke = state.pet.variant === "black" ? "#94a3b8" : "#0f172a";
+
+    el.style.background = eq.bg || "#ffffff";
+    const bedSvg = eq.bed === "bed_igloo"
+      ? `<path d="M16,96 Q50,64 84,96 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/><circle cx="50" cy="84" r="10" fill="#0f172a"/>`
+      : (eq.bed === "bed_felt"
+        ? `<ellipse cx="50" cy="92" rx="34" ry="10" fill="#f59e0b" stroke="#92400e" stroke-width="2.5"/>`
+        : "");
+
+    const toySvg = eq.toy === "toy_ball"
+      ? `<circle cx="86" cy="82" r="9" fill="#8b5cf6" stroke="#0f172a" stroke-width="2"/>`
+      : (eq.toy === "toy_feather"
+        ? `<line x1="88" y1="94" x2="74" y2="56" stroke="#b45309" stroke-width="3"/><ellipse cx="72" cy="52" rx="7" ry="4" transform="rotate(-25 72 52)" fill="#ec4899"/>`
+        : "");
+
+    const accSvg = eq.acc === "acc_crown"
+      ? `<polygon points="36,24 42,11 50,20 58,11 64,24" fill="#eab308" stroke="#0f172a" stroke-width="2"/>`
+      : (eq.acc === "acc_scarf"
+        ? `<rect x="33" y="62" width="34" height="9" rx="4.5" fill="#0d9488" stroke="#0f172a" stroke-width="1.8"/>`
+        : `<path d="M36,64 Q50,70 64,64" fill="none" stroke="#ef4444" stroke-width="4"/><circle cx="50" cy="69" r="4.5" fill="#facc15" stroke="#0f172a" stroke-width="1.5"/>`);
+
+    const markings = state.pet.variant === "calico"
+      ? `<circle cx="38" cy="39" r="8" fill="${v.patch1}" opacity="0.88"/><ellipse cx="62" cy="44" rx="7" ry="5" fill="${v.patch2}" opacity="0.82"/>`
+      : (state.pet.variant === "tabby"
+        ? `<path d="M44,24 v9 M50,23 v11 M56,24 v9" stroke="${v.patch2}" stroke-width="2.5" stroke-linecap="round"/>`
+        : "");
+
+    const auraSvg = stage.aura
+      ? `<circle cx="50" cy="50" r="45" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 4"/>`
+      : "";
+
+    el.innerHTML = `
+      <svg viewBox="0 0 100 104" width="90%" height="90%">
+        ${auraSvg}
+        ${bedSvg}
+        <g transform="translate(50,54) scale(${stage.scale}) translate(-50,-54)">
+          <path d="M26,72 Q10,66 16,48" fill="none" stroke="${v.base}" stroke-width="7" stroke-linecap="round"/>
+          <ellipse cx="50" cy="72" rx="20" ry="15" fill="${v.base}" stroke="${stroke}" stroke-width="2.8"/>
+          <polygon points="28,36 24,16 42,27" fill="${v.base}" stroke="${stroke}" stroke-width="2.8"/>
+          <polygon points="72,36 76,16 58,27" fill="${v.base}" stroke="${stroke}" stroke-width="2.8"/>
+          <circle cx="50" cy="45" r="22" fill="${v.base}" stroke="${stroke}" stroke-width="2.8"/>
+          ${markings}
+          <circle cx="42" cy="45" r="3.2" fill="${state.pet.variant === "black" ? "#fef08a" : "#0f172a"}"/>
+          <circle cx="58" cy="45" r="3.2" fill="${state.pet.variant === "black" ? "#fef08a" : "#0f172a"}"/>
+          <polygon points="48,50 52,50 50,53" fill="#fb7185"/>
+          <path d="M45,56 Q50,60 55,56" fill="none" stroke="${state.pet.variant === "black" ? "#fef08a" : "#0f172a"}" stroke-width="2" stroke-linecap="round"/>
+          ${accSvg}
+        </g>
+        ${toySvg}
+      </svg>`;
+  };
+
+  renderPet = function() {
+    const lv = calcLevel(state.pet.xp);
+    const stage = getCatStage(lv.level);
+    const vName = (CAT_VARIANTS[state.pet.variant] || CAT_VARIANTS.calico).name;
+    renderPetSVG("petAvatar");
+    renderPetSVG("petAvatarBig");
+    const pt1 = document.getElementById("petTitle"); if (pt1) pt1.textContent = `Lv.${lv.level} ${vName} · ${stage.label}`;
+    const _el_petBigTitle = document.getElementById("petBigTitle"); if (_el_petBigTitle) _el_petBigTitle.textContent = `Lv.${lv.level} ${vName}`;
+    const badge = document.getElementById("petStageBadge");
+    if (badge) badge.textContent = stage.label;
+    document.getElementById("xpFill").style.width = `${lv.cur}%`;
+    document.getElementById("xpText").textContent = `EXP ${lv.cur} / ${lv.need}`;
+    document.getElementById("coinText").textContent = `🪙 ${state.pet.coins} 幣`;
+    document.getElementById("streakBadge").textContent = `🔥 連續 ${state.pet.streak} 天`;
+
+    document.querySelectorAll("#catVariantBar .cat-var-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.var === state.pet.variant);
+    });
+
+    const shop = document.getElementById("shopGrid");
+    shop.innerHTML = SHOP_ITEMS.map(item => {
+      const unlocked = state.pet.unlocked.includes(item.id);
+      const equipped = state.pet.equipped[item.slot] === item.id;
+      return `
+        <div class="shop-item ${equipped ? "equipped" : ""}">
+          <div style="font-weight:800;">${item.name}</div>
+          <div class="hint">${unlocked ? (equipped ? "使用中" : "已解鎖") : `🪙 ${item.cost} 幣`}</div>
+          <button class="btn sm ${equipped ? "" : "primary"}" data-shop="${item.id}">
+            ${equipped ? "卸下" : (unlocked ? "穿戴" : "解鎖")}
+          </button>
+        </div>`;
+    }).join("");
+  };
+
+  document.getElementById("catVariantBar").onclick = e => {
+    const btn = e.target.closest("[data-var]");
+    if (!btn) return;
+    state.pet.variant = btn.dataset.var;
+    saveState();
+    renderPet();
+    toast(`已切換為${CAT_VARIANTS[state.pet.variant].name}`);
+  };
+
+
+  // ================= v5: 雙人貓咪花色、解鎖與養成狀態雲端同步 =================
+  if (!state.pet.updated_at) state.pet.updated_at = new Date().toISOString();
+  state.pet.dirty = Boolean(state.pet.dirty);
+
+  function touchPetState(markDirty = true) {
+    state.pet.updated_at = new Date().toISOString();
+    if (markDirty) state.pet.dirty = true;
+  }
+
+  function applyCloudPetState(cloudPet) {
+    if (!cloudPet) return;
+    const cloudTime = String(cloudPet.updated_at || "");
+    const localTime = String(state.pet.updated_at || "");
+    if (state.pet.dirty && localTime > cloudTime) return;
+    if (cloudTime && localTime && cloudTime < localTime) return;
+
+    let unlocked = state.pet.unlocked || ["acc_bell"];
+    let equipped = state.pet.equipped || { acc: "acc_bell", toy: "", bed: "", bg: "#ffffff" };
+    try {
+      if (cloudPet.unlocked_json) {
+        const parsed = typeof cloudPet.unlocked_json === "string" ? JSON.parse(cloudPet.unlocked_json) : cloudPet.unlocked_json;
+        if (Array.isArray(parsed) && parsed.length) unlocked = parsed;
+      }
+    } catch {}
+    try {
+      if (cloudPet.equipped_json) {
+        const parsed = typeof cloudPet.equipped_json === "string" ? JSON.parse(cloudPet.equipped_json) : cloudPet.equipped_json;
+        if (parsed && typeof parsed === "object") equipped = { ...equipped, ...parsed };
+      }
+    } catch {}
+
+    state.pet = {
+      ...state.pet,
+      variant: CAT_VARIANTS[cloudPet.variant] ? cloudPet.variant : (state.pet.variant || "calico"),
+      xp: Math.max(Number(state.pet.xp || 0), Number(cloudPet.xp || 0)),
+      coins: Number(cloudPet.coins ?? state.pet.coins ?? 40),
+      streak: Math.max(Number(state.pet.streak || 0), Number(cloudPet.streak || 0)),
+      lastRecordDate: cloudPet.lastRecordDate || state.pet.lastRecordDate || "",
+      mood: cloudPet.mood || state.pet.mood || "開心",
+      unlocked,
+      equipped,
+      updated_at: cloudTime || new Date().toISOString(),
+      dirty: false
+    };
+  }
+
+  const origSaveTransaction = saveTransaction;
+  saveTransaction = function() {
+    origSaveTransaction();
+    touchPetState(true);
+    saveState();
+    renderPet();
+  };
+
+  const origSyncToCloud = syncToCloud;
+  syncToCloud = async function(showToast = true) {
+    const url = (state.syncConfig.gasUrl || "").trim();
+    if (!url) return origSyncToCloud(showToast);
+    const badge = document.getElementById("syncBadge");
+    badge.textContent = "同步中...";
+    badge.className = "badge syncing";
+    try {
+      const queue = state.pendingQueue.length ? state.pendingQueue : state.txs.slice(0, 20);
+      const actor = document.getElementById("actorSelect")?.value || "husband";
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: state.syncConfig.sharedKey || "",
+          actor,
+          transactions: queue,
+          pet_state: {
+            variant: state.pet.variant,
+            xp: state.pet.xp,
+            coins: state.pet.coins,
+            streak: state.pet.streak,
+            lastRecordDate: state.pet.lastRecordDate,
+            mood: state.pet.mood,
+            unlocked: state.pet.unlocked,
+            equipped: state.pet.equipped,
+            updated_at: state.pet.updated_at || new Date().toISOString()
+          }
+        })
+      });
+      state.pendingQueue = [];
+      state.pet.dirty = false;
+      state.lastSync = new Date().toISOString();
+      saveState();
+      if (showToast) toast("已同步帳本與貓咪狀態");
+    } catch {
+      updateSyncBadge();
+      if (showToast) toast("同步失敗，已保留在離線佇列");
+    }
+  };
+
+  const origPullFromCloud = pullFromCloud;
+  pullFromCloud = async function() {
+    const url = (state.syncConfig.gasUrl || "").trim();
+    if (!url) return origPullFromCloud();
+    try {
+      const res = await fetch(`${url}?since=${encodeURIComponent(state.lastSync || "")}`);
+      const data = await res.json();
+      if (data && Array.isArray(data.items)) {
+        const map = new Map(state.txs.map(t => [t.tx_id, t]));
+        data.items.forEach(item => {
+          const prev = map.get(item.tx_id);
+          if (!prev || String(item.updated_at || "") >= String(prev.updated_at || "")) {
+            map.set(item.tx_id, { ...item, amount: Number(item.amount || 0), deleted: String(item.deleted) === "true" || item.deleted === true });
+          }
+        });
+        state.txs = Array.from(map.values());
+      }
+      if (data && data.pet_state) {
+        applyCloudPetState(data.pet_state);
+      }
+      state.lastSync = new Date().toISOString();
+      saveState();
+      renderPet();
+      renderStatsAndList();
+      renderStatsView();
+      toast("已同步帳本與雙人貓咪狀態");
+    } catch {
+      toast("拉取失敗，請確認 GAS 部署權限為「所有人」");
+    }
+  };
+
+  // 貓咪花色切換、餵食、解鎖穿戴皆標記 dirty 並觸發同步
+  const catVarBar = document.getElementById("catVariantBar");
+  const prevCatVarHandler = catVarBar.onclick;
+  catVarBar.onclick = e => {
+    prevCatVarHandler(e);
+    touchPetState(true);
+    saveState();
+    if (state.syncConfig.gasUrl && navigator.onLine) syncToCloud(false);
+  };
+
+  const feedBtn = document.getElementById("btnFeedPet");
+  const prevFeedHandler = feedBtn.onclick;
+  feedBtn.onclick = () => {
+    prevFeedHandler();
+    touchPetState(true);
+    saveState();
+  };
+
+  const shopGrid = document.getElementById("shopGrid");
+  const prevShopHandler = shopGrid.onclick;
+  shopGrid.onclick = e => {
+    prevShopHandler(e);
+    touchPetState(true);
+    saveState();
+    if (state.syncConfig.gasUrl && navigator.onLine) syncToCloud(false);
+  };
+
+
+  // ================= v6: 個人分帳簿（老公/老婆）＋共同/家用＋美甲工作室 =================
+  const LEDGER_NAMES = {
+    shared: "共同/家用",
+    studio: "美甲工作室",
+    personal_husband: "個人・老公",
+    personal_wife: "個人・老婆"
+  };
+
+  if (state.ledger === "personal") {
+    state.ledger = "personal_husband";
+    state.txs.forEach(t => {
+      if (t.ledger_id === "personal") {
+        t.ledger_id = t.actor === "wife" ? "personal_wife" : "personal_husband";
+      }
+    });
+    saveState();
+  }
+
+  function applyLedgerDefaults() {
+    const actorSel = document.getElementById("actorSelect");
+    if (!actorSel) return;
+    if (state.ledger === "personal_husband") {
+      actorSel.value = "husband";
+      actorSel.disabled = true;
+    } else if (state.ledger === "personal_wife") {
+      actorSel.value = "wife";
+      actorSel.disabled = true;
+    } else {
+      actorSel.disabled = false;
+    }
+  }
+
+  const ledgerSel = document.getElementById("ledgerSelect");
+  ledgerSel.value = LEDGER_NAMES[state.ledger] ? state.ledger : "shared";
+  applyLedgerDefaults();
+
+  ledgerSel.onchange = e => {
+    state.ledger = e.target.value;
+    applyLedgerDefaults();
+    saveState();
+    renderCategories();
+    renderStatsAndList();
+    renderStatsView();
+    toast(`已切換至「${LEDGER_NAMES[state.ledger] || state.ledger}」`);
+  };
+
+  // 語音解析支援切換個人帳簿口語
+  const origParseVoiceSegments = parseVoiceSegments;
+  parseVoiceSegments = function(rawText) {
+    const norm = normalizeVoiceText(rawText);
+    if (/切到老公帳簿|老公個人帳本/.test(norm)) {
+      ledgerSel.value = "personal_husband";
+      ledgerSel.dispatchEvent(new Event("change"));
+      return { kind: "empty", items: [] };
+    }
+    if (/切到老婆帳簿|老婆個人帳本/.test(norm)) {
+      ledgerSel.value = "personal_wife";
+      ledgerSel.dispatchEvent(new Event("change"));
+      return { kind: "empty", items: [] };
+    }
+    if (/切到共同帳簿|共同帳本|家用帳本/.test(norm)) {
+      ledgerSel.value = "shared";
+      ledgerSel.dispatchEvent(new Event("change"));
+      return { kind: "empty", items: [] };
+    }
+    if (/切到工作室帳簿|工作室帳本/.test(norm)) {
+      ledgerSel.value = "studio";
+      ledgerSel.dispatchEvent(new Event("change"));
+      return { kind: "empty", items: [] };
+    }
+    return origParseVoiceSegments(rawText);
+  };
+
+
+  // ================= v7: 各貓咪成長獨立計算＋配件共用＋專屬配件 =================
+  const VARIANTS = ["calico", "white", "black", "tabby"];
+  const EXCLUSIVE_ITEMS = {
+    calico: { id: "ex_calico_apron", name: "🧡 三花圍裙", cost: 90, slot: "exclusive", owner: "calico" },
+    white:  { id: "ex_white_halo",   name: "🤍 天使光圈", cost: 90, slot: "exclusive", owner: "white" },
+    black:  { id: "ex_black_cape",   name: "🦇 暗夜披風", cost: 90, slot: "exclusive", owner: "black" },
+    tabby:  { id: "ex_tabby_goggle", name: "🥽 探險護目鏡", cost: 90, slot: "exclusive", owner: "tabby" }
+  };
+
+  function makeDefaultCatProfile(variant) {
+    return {
+      xp: 0,
+      mood: "開心",
+      equipped: { acc: "acc_bell", toy: "", bed: "", bg: "#ffffff", exclusive: "" }
+    };
+  }
+
+  // 遷移舊版單一 pet 結構為 perCat (各貓獨立成長與穿戴) + 共用 unlocked/coins/streak
+  if (!state.pet.perCat || typeof state.pet.perCat !== "object") {
+    const baseXp = Number(state.pet.xp || 0);
+    const baseMood = state.pet.mood || "開心";
+    const baseEq = {
+      acc: state.pet.equipped?.acc || "acc_bell",
+      toy: state.pet.equipped?.toy || "",
+      bed: state.pet.equipped?.bed || "",
+      bg: state.pet.equipped?.bg || "#ffffff",
+      exclusive: ""
+    };
+    state.pet.perCat = {};
+    VARIANTS.forEach(v => {
+      state.pet.perCat[v] = {
+        xp: v === (state.pet.variant || "calico") ? baseXp : 0,
+        mood: baseMood,
+        equipped: { ...baseEq }
+      };
+    });
+  }
+  VARIANTS.forEach(v => {
+    if (!state.pet.perCat[v]) state.pet.perCat[v] = makeDefaultCatProfile(v);
+    if (!state.pet.perCat[v].equipped) state.pet.perCat[v].equipped = { acc: "acc_bell", toy: "", bed: "", bg: "#ffffff", exclusive: "" };
+  });
+
+  function getCurrentCatProfile() {
+    const v = CAT_VARIANTS[state.pet.variant] ? state.pet.variant : "calico";
+    return state.pet.perCat[v];
+  }
+
+  function getAllShopItemsForCurrentCat() {
+    const v = CAT_VARIANTS[state.pet.variant] ? state.pet.variant : "calico";
+    const ex = EXCLUSIVE_ITEMS[v];
+    const sharedList = SHOP_ITEMS.map(it => ({ ...it, shared: true }));
+    return ex ? [...sharedList, { ...ex, shared: false }] : sharedList;
+  }
+
+  // 覆寫 renderPetSVG 以支援各貓獨立等級/光環與專屬配件
+  const origRenderPetSVG = renderPetSVG;
+  // ================= v8: 各貓成長期/成熟期/完全體差異化造型 =================
+  function getStageTier(level) {
+    if (level >= 10) return 3; // 完全體
+    if (level >= 5)  return 2; // 成熟期
+    return 1;                  // 成長期
+  }
+
+  function buildStageBackdrop(tier, eq) {
+    const bedSvg = eq.bed === "bed_igloo"
+      ? `<path d="M14,98 Q50,62 86,98 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/><circle cx="50" cy="85" r="10" fill="#0f172a"/>`
+      : (eq.bed === "bed_felt"
+        ? `<ellipse cx="50" cy="94" rx="35" ry="10" fill="#f59e0b" stroke="#92400e" stroke-width="2.5"/>`
+        : "");
+    if (tier === 1) return bedSvg;
+    if (tier === 2) {
+      return `${bedSvg}<circle cx="18" cy="22" r="3" fill="#99f6e4"/><circle cx="84" cy="24" r="3.5" fill="#fde68a"/>`;
+    }
+    return `
+      <defs>
+        <radialGradient id="ultGlow" cx="50%" cy="50%" r="55%">
+          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.75"/>
+          <stop offset="65%" stop-color="#f59e0b" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="50" cy="52" r="48" fill="url(#ultGlow)"/>
+      <polygon points="50,4 54,14 65,14 56,20 59,30 50,24 41,30 44,20 35,14 46,14" fill="#facc15" opacity="0.9"/>
+      ${bedSvg}`;
+  }
+
+  function buildCatArtwork(v, tier, info, stroke) {
+    const eyeColor = v === "black" ? "#fef08a" : "#0f172a";
+    if (v === "calico") {
+      if (tier === 1) {
+        return `
+          <path d="M28,74 Q16,74 18,62" fill="none" stroke="${info.base}" stroke-width="6.5" stroke-linecap="round"/>
+          <ellipse cx="50" cy="73" rx="18" ry="13" fill="${info.base}" stroke="${stroke}" stroke-width="2.6"/>
+          <circle cx="42" cy="72" r="6" fill="#ea580c" opacity="0.82"/>
+          <polygon points="28,38 25,19 42,29" fill="${info.base}" stroke="${stroke}" stroke-width="2.6"/>
+          <polygon points="72,38 75,19 58,29" fill="${info.base}" stroke="${stroke}" stroke-width="2.6"/>
+          <circle cx="50" cy="46" r="22" fill="${info.base}" stroke="${stroke}" stroke-width="2.6"/>
+          <circle cx="38" cy="39" r="7" fill="#ea580c" opacity="0.85"/>
+          <circle cx="42" cy="46" r="3.8" fill="${eyeColor}"/><circle cx="58" cy="46" r="3.8" fill="${eyeColor}"/>
+          <ellipse cx="35" cy="52" rx="4" ry="2.5" fill="#fda4af" opacity="0.7"/><ellipse cx="65" cy="52" rx="4" ry="2.5" fill="#fda4af" opacity="0.7"/>
+          <polygon points="48,50 52,50 50,53" fill="#fb7185"/><path d="M46,56 Q50,59 54,56" fill="none" stroke="${eyeColor}" stroke-width="2" stroke-linecap="round"/>`;
+      }
+      if (tier === 2) {
+        return `
+          <path d="M68,74 Q90,62 84,38" fill="none" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round"/>
+          <ellipse cx="50" cy="71" rx="21" ry="16" fill="${info.base}" stroke="${stroke}" stroke-width="2.8"/>
+          <ellipse cx="61" cy="72" rx="9" ry="7" fill="#1e293b" opacity="0.85"/>
+          <polygon points="27,36 22,13 42,26" fill="${info.base}" stroke="${stroke}" stroke-width="2.8"/>
+          <polygon points="73,36 78,13 58,26" fill="${info.base}" stroke="${stroke}" stroke-width="2.8"/>
+          <circle cx="50" cy="44" r="22" fill="${info.base}" stroke="${stroke}" stroke-width="2.8"/>
+          <path d="M30,36 Q42,28 45,44 Q35,48 30,36 Z" fill="#ea580c" opacity="0.88"/>
+          <circle cx="62" cy="42" r="7.5" fill="#1e293b" opacity="0.85"/>
+          <path d="M40,45 Q43,42 46,45" fill="none" stroke="${eyeColor}" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="58" cy="45" r="3.1" fill="${eyeColor}"/>
+          <polygon points="48,50 52,50 50,53" fill="#fb7185"/><path d="M45,56 Q50,60 55,56" fill="none" stroke="${eyeColor}" stroke-width="2" stroke-linecap="round"/>`;
+      }
+      return `
+        <path d="M68,75 Q94,68 90,42 Q87,30 78,34" fill="none" stroke="#ea580c" stroke-width="7" stroke-linecap="round"/>
+        <ellipse cx="50" cy="71" rx="23" ry="17" fill="${info.base}" stroke="#f59e0b" stroke-width="3"/>
+        <path d="M29,34 L21,9 L43,24" fill="#ea580c" stroke="#0f172a" stroke-width="2.6"/>
+        <path d="M71,34 L79,9 L57,24" fill="#1e293b" stroke="#0f172a" stroke-width="2.6"/>
+        <circle cx="50" cy="44" r="23" fill="${info.base}" stroke="#f59e0b" stroke-width="3"/>
+        <circle cx="37" cy="40" r="8" fill="#ea580c" opacity="0.9"/><ellipse cx="63" cy="43" rx="7" ry="5.5" fill="#1e293b" opacity="0.88"/>
+        <circle cx="42" cy="45" r="3.3" fill="#0f172a"/><circle cx="58" cy="45" r="3.3" fill="#0f172a"/>
+        <polygon points="48,50 52,50 50,53" fill="#fb7185"/><path d="M44,56 Q50,61 56,56" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="50" cy="69" r="5.5" fill="#facc15" stroke="#b45309" stroke-width="1.8"/>`;
+    }
+
+    if (v === "white") {
+      if (tier === 1) {
+        return `
+          <path d="M28,74 Q15,72 19,61" fill="none" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <ellipse cx="50" cy="73" rx="18" ry="13" fill="#ffffff" stroke="#64748b" stroke-width="2.5"/>
+          <polygon points="28,39 25,21 42,30" fill="#ffffff" stroke="#64748b" stroke-width="2.5"/>
+          <polygon points="72,39 75,21 58,30" fill="#ffffff" stroke="#64748b" stroke-width="2.5"/>
+          <polygon points="29,36 27,24 38,30" fill="#fbcfe8"/><polygon points="71,36 73,24 62,30" fill="#fbcfe8"/>
+          <circle cx="50" cy="46" r="22" fill="#ffffff" stroke="#64748b" stroke-width="2.5"/>
+          <circle cx="42" cy="46" r="3.8" fill="#0284c7"/><circle cx="58" cy="46" r="3.8" fill="#0284c7"/>
+          <ellipse cx="36" cy="52" rx="4" ry="2.2" fill="#fbcfe8"/><ellipse cx="64" cy="52" rx="4" ry="2.2" fill="#fbcfe8"/>
+          <polygon points="48,50 52,50 50,53" fill="#fb7185"/><path d="M46,56 Q50,59 54,56" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`;
+      }
+      if (tier === 2) {
+        return `
+          <path d="M67,74 Q88,65 82,42" fill="none" stroke="#cbd5e1" stroke-width="6.5" stroke-linecap="round"/>
+          <ellipse cx="50" cy="71" rx="20" ry="16" fill="#ffffff" stroke="#475569" stroke-width="2.6"/>
+          <polygon points="27,36 21,12 42,26" fill="#ffffff" stroke="#475569" stroke-width="2.6"/>
+          <polygon points="73,36 79,12 58,26" fill="#ffffff" stroke="#475569" stroke-width="2.6"/>
+          <circle cx="50" cy="44" r="22" fill="#ffffff" stroke="#475569" stroke-width="2.6"/>
+          <circle cx="42" cy="45" r="3.2" fill="#0284c7"/><circle cx="58" cy="45" r="3.2" fill="#0284c7"/>
+          <path d="M38,41 L46,41 M54,41 L62,41" stroke="#38bdf8" stroke-width="1.5" opacity="0.7"/>
+          <polygon points="48,50 52,50 50,53" fill="#fb7185"/><path d="M45,56 Q50,60 55,56" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`;
+      }
+      return `
+        <path d="M28,66 Q8,46 16,32 Q28,40 33,56 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+        <path d="M72,66 Q92,46 84,32 Q72,40 67,56 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+        <path d="M68,75 Q92,64 86,36" fill="none" stroke="#bae6fd" stroke-width="6.5" stroke-linecap="round"/>
+        <ellipse cx="50" cy="71" rx="21" ry="16" fill="#ffffff" stroke="#0284c7" stroke-width="2.8"/>
+        <polygon points="27,36 22,12 42,26" fill="#ffffff" stroke="#0284c7" stroke-width="2.8"/>
+        <polygon points="73,36 78,12 58,26" fill="#ffffff" stroke="#0284c7" stroke-width="2.8"/>
+        <circle cx="50" cy="44" r="22" fill="#ffffff" stroke="#0284c7" stroke-width="2.8"/>
+        <circle cx="42" cy="45" r="3.4" fill="#0369a1"/><circle cx="58" cy="45" r="3.4" fill="#0369a1"/>
+        <circle cx="41" cy="44" r="1.2" fill="#fff"/><circle cx="57" cy="44" r="1.2" fill="#fff"/>
+        <polygon points="48,50 52,50 50,53" fill="#f472b6"/><path d="M45,56 Q50,60 55,56" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`;
+    }
+
+    if (v === "black") {
+      if (tier === 1) {
+        return `
+          <path d="M28,74 Q16,72 19,61" fill="none" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round"/>
+          <ellipse cx="50" cy="73" rx="18" ry="13" fill="#1e293b" stroke="#94a3b8" stroke-width="2.4"/>
+          <polygon points="28,39 25,20 42,30" fill="#1e293b" stroke="#94a3b8" stroke-width="2.4"/>
+          <polygon points="72,39 75,20 58,30" fill="#1e293b" stroke="#94a3b8" stroke-width="2.4"/>
+          <circle cx="50" cy="46" r="22" fill="#1e293b" stroke="#94a3b8" stroke-width="2.4"/>
+          <circle cx="42" cy="46" r="4.2" fill="#fef08a"/><circle cx="58" cy="46" r="4.2" fill="#fef08a"/>
+          <polygon points="48,50 52,50 50,53" fill="#fb7185"/><path d="M46,56 Q50,59 54,56" fill="none" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/>`;
+      }
+      if (tier === 2) {
+        return `
+          <path d="M68,74 Q90,62 84,38" fill="none" stroke="#0f172a" stroke-width="6.5" stroke-linecap="round"/>
+          <ellipse cx="50" cy="71" rx="21" ry="16" fill="#0f172a" stroke="#64748b" stroke-width="2.6"/>
+          <polygon points="27,36 22,12 42,26" fill="#0f172a" stroke="#64748b" stroke-width="2.6"/>
+          <polygon points="73,36 78,12 58,26" fill="#0f172a" stroke="#64748b" stroke-width="2.6"/>
+          <circle cx="50" cy="44" r="22" fill="#0f172a" stroke="#64748b" stroke-width="2.6"/>
+          <ellipse cx="42" cy="45" rx="3.4" ry="4.4" fill="#facc15"/><ellipse cx="58" cy="45" rx="3.4" ry="4.4" fill="#facc15"/>
+          <line x1="42" y1="42" x2="42" y2="48" stroke="#0f172a" stroke-width="1.4"/><line x1="58" y1="42" x2="58" y2="48" stroke="#0f172a" stroke-width="1.4"/>
+          <polygon points="48,50 52,50 50,53" fill="#fb7185"/><path d="M45,56 Q50,60 55,56" fill="none" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/>`;
+      }
+      return `
+        <path d="M68,75 Q94,66 88,37" fill="none" stroke="#7c3aed" stroke-width="6.5" stroke-linecap="round"/>
+        <ellipse cx="50" cy="71" rx="22" ry="16.5" fill="#090d16" stroke="#a78bfa" stroke-width="2.8"/>
+        <polygon points="27,36 21,10 42,26" fill="#090d16" stroke="#facc15" stroke-width="2.5"/>
+        <polygon points="73,36 79,10 58,26" fill="#090d16" stroke="#facc15" stroke-width="2.5"/>
+        <circle cx="50" cy="44" r="22" fill="#090d16" stroke="#a78bfa" stroke-width="2.8"/>
+        <circle cx="36" cy="36" r="1.6" fill="#facc15"/><circle cx="64" cy="36" r="1.6" fill="#facc15"/>
+        <circle cx="42" cy="45" r="3.6" fill="#facc15"/><circle cx="58" cy="45" r="3.6" fill="#facc15"/>
+        <polygon points="48,50 52,50 50,53" fill="#c084fc"/><path d="M45,56 Q50,60 55,56" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round"/>`;
+    }
+
+    if (tier === 1) {
+      return `
+        <path d="M28,74 Q16,72 19,61" fill="none" stroke="#a17954" stroke-width="6.5" stroke-linecap="round"/>
+        <ellipse cx="50" cy="73" rx="18" ry="13" fill="${info.base}" stroke="#5c3d24" stroke-width="2.6"/>
+        <polygon points="28,39 25,20 42,30" fill="${info.base}" stroke="#5c3d24" stroke-width="2.6"/>
+        <polygon points="72,39 75,20 58,30" fill="${info.base}" stroke="#5c3d24" stroke-width="2.6"/>
+        <circle cx="50" cy="46" r="22" fill="${info.base}" stroke="#5c3d24" stroke-width="2.6"/>
+        <path d="M45,25 v7 M50,24 v8 M55,25 v7" stroke="#5c3d24" stroke-width="2.3" stroke-linecap="round"/>
+        <circle cx="42" cy="46" r="3.7" fill="#166534"/><circle cx="58" cy="46" r="3.7" fill="#166534"/>
+        <polygon points="48,50 52,50 50,53" fill="#fb7185"/><path d="M46,56 Q50,59 54,56" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`;
+    }
+    if (tier === 2) {
+      return `
+        <path d="M68,74 Q90,62 84,38" fill="none" stroke="#5c3d24" stroke-width="6.5" stroke-linecap="round"/>
+        <ellipse cx="50" cy="71" rx="21" ry="16" fill="${info.base}" stroke="#5c3d24" stroke-width="2.8"/>
+        <path d="M36,68 h28 M39,75 h22" stroke="#7c5838" stroke-width="2.5" stroke-linecap="round"/>
+        <polygon points="27,36 22,13 42,26" fill="${info.base}" stroke="#5c3d24" stroke-width="2.8"/>
+        <polygon points="73,36 78,13 58,26" fill="${info.base}" stroke="#5c3d24" stroke-width="2.8"/>
+        <circle cx="50" cy="44" r="22" fill="${info.base}" stroke="#5c3d24" stroke-width="2.8"/>
+        <path d="M44,24 v9 M50,23 v11 M56,24 v9" stroke="#5c3d24" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="42" cy="45" r="3.2" fill="#15803d"/><circle cx="58" cy="45" r="3.2" fill="#15803d"/>
+        <polygon points="48,50 52,50 50,53" fill="#fb7185"/><path d="M45,56 Q50,60 55,56" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`;
+    }
+    return `
+      <path d="M68,75 Q94,65 88,37" fill="none" stroke="#5c3d24" stroke-width="7" stroke-linecap="round"/>
+      <ellipse cx="50" cy="71" rx="22.5" ry="17" fill="${info.base}" stroke="#b45309" stroke-width="3"/>
+      <path d="M34,67 h32 M37,74 h26 M40,81 h20" stroke="#5c3d24" stroke-width="2.6" stroke-linecap="round"/>
+      <polygon points="27,36 21,10 42,26" fill="${info.base}" stroke="#b45309" stroke-width="2.8"/>
+      <polygon points="73,36 79,10 58,26" fill="${info.base}" stroke="#b45309" stroke-width="2.8"/>
+      <circle cx="50" cy="44" r="22.5" fill="${info.base}" stroke="#b45309" stroke-width="3"/>
+      <path d="M40,26 L45,34 L50,25 L55,34 L60,26" fill="none" stroke="#5c3d24" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="42" cy="45" r="3.4" fill="#16a34a"/><circle cx="58" cy="45" r="3.4" fill="#16a34a"/>
+      <polygon points="48,50 52,50 50,53" fill="#fb7185"/><path d="M45,56 Q50,60 55,56" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>`;
+  }
+
+  renderPetSVG = function(targetId) {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    const v = CAT_VARIANTS[state.pet.variant] ? state.pet.variant : "calico";
+    const prof = getCurrentCatProfile();
+    const eq = prof.equipped || {};
+    const info = CAT_VARIANTS[v];
+    const lv = calcLevel(prof.xp || 0).level;
+    const tier = getStageTier(lv);
+    const scale = tier === 1 ? 0.9 : (tier === 2 ? 1.0 : 1.06);
+    const stroke = v === "black" ? "#94a3b8" : "#0f172a";
+
+    el.style.background = eq.bg || "#ffffff";
+    const backdropSvg = buildStageBackdrop(tier, eq);
+    const artSvg = buildCatArtwork(v, tier, info, stroke);
+
+    const toySvg = eq.toy === "toy_ball"
+      ? `<circle cx="86" cy="82" r="9" fill="#8b5cf6" stroke="#0f172a" stroke-width="2"/>`
+      : (eq.toy === "toy_feather"
+        ? `<line x1="88" y1="94" x2="74" y2="56" stroke="#b45309" stroke-width="3"/><ellipse cx="72" cy="52" rx="7" ry="4" transform="rotate(-25 72 52)" fill="#ec4899"/>`
+        : "");
+
+    const accSvg = eq.acc === "acc_crown"
+      ? `<polygon points="36,24 42,11 50,20 58,11 64,24" fill="#eab308" stroke="#0f172a" stroke-width="2"/>`
+      : (eq.acc === "acc_scarf"
+        ? `<rect x="33" y="62" width="34" height="9" rx="4.5" fill="#0d9488" stroke="#0f172a" stroke-width="1.8"/>`
+        : `<path d="M36,64 Q50,70 64,64" fill="none" stroke="#ef4444" stroke-width="4"/><circle cx="50" cy="69" r="4.5" fill="#facc15" stroke="#0f172a" stroke-width="1.5"/>`);
+
+    const exSvg = (eq.exclusive && EXCLUSIVE_ITEMS[v] && eq.exclusive === EXCLUSIVE_ITEMS[v].id)
+      ? (v === "calico"
+          ? `<rect x="35" y="65" width="30" height="16" rx="5" fill="#fb923c" stroke="#0f172a" stroke-width="1.8"/>`
+          : v === "white"
+            ? `<ellipse cx="50" cy="14" rx="18" ry="4.5" fill="none" stroke="#facc15" stroke-width="3"/>`
+            : v === "black"
+              ? `<path d="M24,58 L50,84 L76,58 Z" fill="#334155" opacity="0.88" stroke="#94a3b8" stroke-width="1.5"/>`
+              : `<rect x="34" y="34" width="32" height="10" rx="5" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>`)
+      : "";
+
+    el.innerHTML = `
+      <svg viewBox="0 0 100 104" width="92%" height="92%">
+        ${backdropSvg}
+        <g transform="translate(50,54) scale(${scale}) translate(-50,-54)">
+          ${artSvg}
+          ${accSvg}
+          ${exSvg}
+        </g>
+        ${toySvg}
+      </svg>`;
+  };
+  renderPet = function() {
+    const v = CAT_VARIANTS[state.pet.variant] ? state.pet.variant : "calico";
+    const prof = getCurrentCatProfile();
+    const lv = calcLevel(prof.xp || 0);
+    const stage = getCatStage(lv.level);
+    const vName = CAT_VARIANTS[v].name;
+
+    renderPetSVG("petAvatar");
+    renderPetSVG("petAvatarBig");
+    const pt1 = document.getElementById("petTitle"); if (pt1) pt1.textContent = `Lv.${lv.level} ${vName} · ${stage.label}`;
+    const _el_petBigTitle = document.getElementById("petBigTitle"); if (_el_petBigTitle) _el_petBigTitle.textContent = `Lv.${lv.level} ${vName}`;
+    const badge = document.getElementById("petStageBadge");
+    if (badge) badge.textContent = stage.label;
+    document.getElementById("xpFill").style.width = `${lv.cur}%`;
+    document.getElementById("xpText").textContent = `EXP ${lv.cur} / ${lv.need}`;
+    document.getElementById("coinText").textContent = `🪙 ${state.pet.coins} 幣`;
+    document.getElementById("streakBadge").textContent = `🔥 連續 ${state.pet.streak} 天`;
+
+    document.querySelectorAll("#catVariantBar .cat-var-btn").forEach(btn => {
+      const bVar = btn.dataset.var;
+      const bLv = calcLevel((state.pet.perCat?.[bVar]?.xp) || 0).level;
+      btn.classList.toggle("active", bVar === v);
+      const baseLabel = { calico: "🎨 三花", white: "🤍 白貓", black: "🖤 黑貓", tabby: "🤎 虎斑" }[bVar] || bVar;
+      btn.textContent = `${baseLabel} Lv.${bLv}`;
+    });
+
+    const items = getAllShopItemsForCurrentCat();
+    const shop = document.getElementById("shopGrid");
+    shop.innerHTML = items.map(item => {
+      const unlocked = state.pet.unlocked.includes(item.id);
+      const equipped = (prof.equipped?.[item.slot] || "") === item.id;
+      const tag = item.shared ? "共用" : `${vName}專屬`;
+      return `
+        <div class="shop-item ${equipped ? "equipped" : ""}">
+          <div style="font-weight:800;">${item.name}</div>
+          <div class="hint">${tag} · ${unlocked ? (equipped ? "使用中" : "已解鎖") : `🪙 ${item.cost} 幣`}</div>
+          <button class="btn sm ${equipped ? "" : "primary"}" data-shop="${item.id}">
+            ${equipped ? "卸下" : (unlocked ? "穿戴" : "解鎖")}
+          </button>
+        </div>`;
+    }).join("");
+  };
+
+  // 記帳 EXP 改為只加在目前選中的貓咪
+  const prevSaveTxV7 = saveTransaction;
+  saveTransaction = function() {
+    const v = CAT_VARIANTS[state.pet.variant] ? state.pet.variant : "calico";
+    const beforeXp = state.pet.xp;
+    const beforeCoins = state.pet.coins;
+    prevSaveTxV7();
+    const gainedXp = Math.max(0, state.pet.xp - beforeXp);
+    const gainedCoins = Math.max(0, state.pet.coins - beforeCoins);
+    state.pet.xp = beforeXp;
+    state.pet.coins = beforeCoins + gainedCoins;
+    const prof = getCurrentCatProfile();
+    prof.xp = Number(prof.xp || 0) + gainedXp;
+    prof.mood = "元氣滿滿";
+    touchPetState(true);
+    saveState();
+    renderPet();
+  };
+
+  // 餵食改為只加在目前選中的貓咪
+  document.getElementById("btnFeedPet").onclick = () => {
+    if (state.pet.coins < 20) return toast("金幣不足 20，先記帳賺幣吧！");
+    const prof = getCurrentCatProfile();
+    state.pet.coins -= 20;
+    prof.xp = Number(prof.xp || 0) + 35;
+    prof.mood = "吃飽超開心";
+    touchPetState(true);
+    saveState();
+    renderPet();
+    toast("餵罐罐成功！目前貓咪 +35 EXP");
+  };
+
+  // 商店解鎖/穿戴支援共用配件與專屬配件
+  document.getElementById("shopGrid").onclick = e => {
+    const btn = e.target.closest("[data-shop]");
+    if (!btn) return;
+    const id = btn.dataset.shop;
+    const items = getAllShopItemsForCurrentCat();
+    const item = items.find(x => x.id === id);
+    if (!item) return;
+    const prof = getCurrentCatProfile();
+    if (!state.pet.unlocked.includes(item.id)) {
+      if (state.pet.coins < item.cost) return toast("金幣不足");
+      state.pet.coins -= item.cost;
+      state.pet.unlocked.push(item.id);
+      prof.equipped[item.slot] = item.id;
+    } else if (prof.equipped[item.slot] === item.id) {
+      prof.equipped[item.slot] = item.slot === "acc" ? "acc_bell" : (item.slot === "bg" ? "#ffffff" : "");
+    } else {
+      prof.equipped[item.slot] = item.id;
+    }
+    touchPetState(true);
+    saveState();
+    renderPet();
+    if (state.syncConfig.gasUrl && navigator.onLine) syncToCloud(false);
+  };
+
+  // 同步 payload 帶上 perCat_json
+  const prevSyncV7 = syncToCloud;
+  syncToCloud = async function(showToast = true) {
+    const url = (state.syncConfig.gasUrl || "").trim();
+    if (!url) return prevSyncV7(showToast);
+    const prof = getCurrentCatProfile();
+    const badge = document.getElementById("syncBadge");
+    badge.textContent = "同步中...";
+    badge.className = "badge syncing";
+    try {
+      const queue = state.pendingQueue.length ? state.pendingQueue : state.txs.slice(0, 20);
+      const actor = document.getElementById("actorSelect")?.value || "husband";
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: state.syncConfig.sharedKey || "",
+          actor,
+          transactions: queue,
+          pet_state: {
+            variant: state.pet.variant,
+            xp: prof.xp || 0,
+            coins: state.pet.coins,
+            streak: state.pet.streak,
+            lastRecordDate: state.pet.lastRecordDate,
+            mood: prof.mood || "開心",
+            unlocked: state.pet.unlocked,
+            equipped: prof.equipped,
+            perCat_json: JSON.stringify(state.pet.perCat),
+            updated_at: state.pet.updated_at || new Date().toISOString()
+          }
+        })
+      });
+      state.pendingQueue = [];
+      state.pet.dirty = false;
+      state.lastSync = new Date().toISOString();
+      saveState();
+      if (showToast) toast("已同步帳本與各貓獨立成長");
+    } catch {
+      updateSyncBadge();
+      if (showToast) toast("同步失敗，已保留在離線佇列");
+    }
+  };
+
+  const prevApplyCloudV7 = applyCloudPetState;
+  applyCloudPetState = function(cloudPet) {
+    prevApplyCloudV7(cloudPet);
+    try {
+      if (cloudPet && cloudPet.perCat_json) {
+        const parsed = typeof cloudPet.perCat_json === "string" ? JSON.parse(cloudPet.perCat_json) : cloudPet.perCat_json;
+        if (parsed && typeof parsed === "object") {
+          VARIANTS.forEach(v => {
+            if (parsed[v]) {
+              state.pet.perCat[v] = {
+                ...state.pet.perCat[v],
+                ...parsed[v],
+                xp: Math.max(Number(state.pet.perCat[v]?.xp || 0), Number(parsed[v].xp || 0)),
+                equipped: { ...(state.pet.perCat[v]?.equipped || {}), ...(parsed[v].equipped || {}) }
+              };
+            }
+          });
+        }
+      }
+    } catch {}
+  };
+
+
+  // ================= v10: 全螢幕手寫遮罩＋雙區筆畫＋候選辨識＋系統鍵盤降級 =================
+  const hwOverlay = document.getElementById("hwOverlay");
+  const itemCanvas = document.getElementById("hwItemCanvas");
+  const amtCanvas = document.getElementById("hwAmtCanvas");
+  const itemCtx = itemCanvas.getContext("2d");
+  const amtCtx = amtCanvas.getContext("2d");
+
+  let itemStrokes = [];
+  let amtStrokes = [];
+  let activeZone = "item";
+  let curStroke = null;
+  let hwDebounce = null;
+  let hwPickedItem = "";
+  let hwPickedAmt = 0;
+
+  function resizeHwCanvases() {
+    [itemCanvas, amtCanvas].forEach(c => {
+      const r = c.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        c.width = Math.round(r.width * Math.min(window.devicePixelRatio || 1, 2));
+        c.height = Math.round(r.height * Math.min(window.devicePixelRatio || 1, 2));
+      }
+    });
+    redrawHwCanvas(itemCanvas, itemCtx, itemStrokes);
+    redrawHwCanvas(amtCanvas, amtCtx, amtStrokes);
+  }
+
+  function redrawHwCanvas(canvas, ctx, strokes) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = Math.max(4, canvas.width * 0.014);
+    strokes.forEach(st => {
+      if (!st.length) return;
+      ctx.beginPath();
+      ctx.moveTo(st[0].x, st[0].y);
+      for (let i = 1; i < st.length; i++) ctx.lineTo(st[i].x, st[i].y);
+      ctx.stroke();
+    });
+  }
+
+  function getHwPt(canvas, e) {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * canvas.width,
+      y: ((e.clientY - r.top) / r.height) * canvas.height
+    };
+  }
+
+  function estimateStrokeCount(strokes) {
+    return strokes.filter(st => st.length >= 2).length;
+  }
+
+  function recognizeHandwriting() {
+    const aliasKeys = Object.keys(state.aliases || {});
+    const ledgerCats = getActiveCategories();
+    const pool = Array.from(new Set([...aliasKeys, ...ledgerCats, "拿鐵", "便當", "貓砂", "底膠", "卸甲水", "加油"]));
+    const iCount = estimateStrokeCount(itemStrokes);
+
+    // 依筆畫數與帳本別名產生候選字晶片（零 API 本機啟發式）
+    const scored = pool.map(word => {
+      const lenDiff = Math.abs(word.length * 3 - iCount);
+      const aliasBonus = aliasKeys.includes(word) ? -2 : 0;
+      return { word, score: lenDiff + aliasBonus };
+    }).sort((a, b) => a.score - b.score);
+
+    const cands = iCount === 0 ? ledgerCats.slice(0, 5) : scored.slice(0, 6).map(x => x.word);
+    const bar = document.getElementById("hwCandBar");
+    bar.innerHTML = cands.map(w =>
+      `<button class="hw-chip ${hwPickedItem === w ? "active" : ""}" data-hw-cand="${w}">${w}</button>`
+    ).join("");
+
+    if (!hwPickedItem && cands.length && iCount > 0) hwPickedItem = cands[0];
+
+    // 金額區若尚未用快鍵設定，依筆畫數提供保守提示
+    const aCount = estimateStrokeCount(amtStrokes);
+    if (aCount > 0 && hwPickedAmt === 0) {
+      hwPickedAmt = aCount * 10;
+    }
+
+    document.getElementById("hwPreviewItem").textContent = `品項：${hwPickedItem || "未辨識"}（${iCount}畫）`;
+    document.getElementById("hwPreviewAmt").textContent = `$${Number(hwPickedAmt || 0).toLocaleString()}`;
+  }
+
+  function scheduleHwRecognize() {
+    clearTimeout(hwDebounce);
+    hwDebounce = setTimeout(recognizeHandwriting, 450);
+  }
+
+  function bindHwZone(canvas, ctx, zone) {
+    canvas.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      canvas.setPointerCapture?.(e.pointerId);
+      activeZone = zone;
+      const p = getHwPt(canvas, e);
+      curStroke = [p];
+      if (zone === "item") itemStrokes.push(curStroke);
+      else amtStrokes.push(curStroke);
+      redrawHwCanvas(canvas, ctx, zone === "item" ? itemStrokes : amtStrokes);
+    });
+    canvas.addEventListener("pointermove", e => {
+      if (!curStroke) return;
+      e.preventDefault();
+      curStroke.push(getHwPt(canvas, e));
+      redrawHwCanvas(canvas, ctx, zone === "item" ? itemStrokes : amtStrokes);
+    });
+    const endDraw = () => {
+      if (!curStroke) return;
+      curStroke = null;
+      scheduleHwRecognize();
+    };
+    ["pointerup", "pointercancel"].forEach(ev => canvas.addEventListener(ev, endDraw));
+  }
+  bindHwZone(itemCanvas, itemCtx, "item");
+  bindHwZone(amtCanvas, amtCtx, "amt");
+
+  function openHwOverlay() {
+    hwOverlay.classList.add("open");
+    document.body.style.overflow = "hidden";
+    requestAnimationFrame(() => {
+      resizeHwCanvases();
+      recognizeHandwriting();
+    });
+  }
+  function closeHwOverlay() {
+    hwOverlay.classList.remove("open");
+    document.body.style.overflow = "";
+  }
+
+  document.getElementById("btnOpenHwFullscreen").onclick = openHwOverlay;
+  document.getElementById("btnHwClose").onclick = closeHwOverlay;
+  document.getElementById("btnHwUndo").onclick = () => {
+    if (activeZone === "amt" && amtStrokes.length) amtStrokes.pop();
+    else if (itemStrokes.length) itemStrokes.pop();
+    resizeHwCanvases();
+    recognizeHandwriting();
+  };
+  document.getElementById("btnHwClear").onclick = () => {
+    itemStrokes = []; amtStrokes = []; hwPickedItem = ""; hwPickedAmt = 0;
+    resizeHwCanvases();
+    recognizeHandwriting();
+  };
+  document.getElementById("btnHwKeyboard").onclick = () => {
+    closeHwOverlay();
+    const noteEl = document.getElementById("noteInput");
+    noteEl.focus();
+    toast("已切換至系統鍵盤手寫，寫完可直接按數字鍵");
+  };
+  document.getElementById("hwCandBar").onclick = e => {
+    const chip = e.target.closest("[data-hw-cand]");
+    if (!chip) return;
+    hwPickedItem = chip.dataset.hwCand;
+    recognizeHandwriting();
+  };
+  document.getElementById("hwMiniKeys").onclick = e => {
+    const btn = e.target.closest("[data-hk]");
+    if (!btn) return;
+    const k = btn.dataset.hk;
+    if (k === "+100") hwPickedAmt += 100;
+    else if (k === "+50") hwPickedAmt += 50;
+    else if (k === "00") hwPickedAmt *= 100;
+    else if (k === "back") hwPickedAmt = Math.floor(hwPickedAmt / 10);
+    else if (k === "clear") { hwPickedAmt = 0; amtStrokes = []; redrawHwCanvas(amtCanvas, amtCtx, amtStrokes); }
+    else if (k === "parse") { recognizeHandwriting(); return; }
+    recognizeHandwriting();
+  };
+  document.getElementById("btnHwDone").onclick = () => {
+    const combined = `${hwPickedItem || ""} ${hwPickedAmt || ""}`.trim();
+    if (combined) parseVoiceText(combined);
+    if (hwPickedAmt > 0) draft.amount = hwPickedAmt;
+    if (hwPickedItem) {
+      draft.note = hwPickedItem;
+      document.getElementById("noteInput").value = hwPickedItem;
+    }
+    // 同步縮圖到主頁手寫預覽
+    try {
+      const prevCanvas = document.getElementById("drawPad");
+      const pctx = prevCanvas.getContext("2d");
+      pctx.clearRect(0, 0, prevCanvas.width, prevCanvas.height);
+      pctx.drawImage(itemCanvas, 0, 0, prevCanvas.width, prevCanvas.height);
+    } catch {}
+    renderDraft();
+    closeHwOverlay();
+    toast(`已帶入「${hwPickedItem || "手寫"}」$${hwPickedAmt || draft.amount}`);
+  };
+
+  // 切換到手寫分頁時自動開啟全螢幕遮罩
+  document.querySelectorAll(".mode-tab").forEach(t => {
+    const prevClick = t.onclick;
+    t.onclick = () => {
+      if (prevClick) prevClick();
+      if (t.dataset.mode === "draw") openHwOverlay();
+    };
+  });
+  window.addEventListener("resize", () => {
+    if (hwOverlay.classList.contains("open")) resizeHwCanvases();
+  });
+
+
+  // ================= v11: 隱藏式滑出選單與一頁式同步 =================
+  const sideDrawer = document.getElementById("sideDrawer");
+  const drawerBackdrop = document.getElementById("drawerBackdrop");
+  function openDrawer() {
+    sideDrawer?.classList.add("open");
+    drawerBackdrop?.classList.add("open");
+  }
+  function closeDrawer() {
+    sideDrawer?.classList.remove("open");
+    drawerBackdrop?.classList.remove("open");
+  }
+  document.getElementById("btnOpenDrawer")?.addEventListener("click", openDrawer);
+  document.getElementById("btnCloseDrawer")?.addEventListener("click", closeDrawer);
+  drawerBackdrop?.addEventListener("click", closeDrawer);
+
+  document.querySelectorAll(".drawer-nav-btn").forEach(b => {
+    b.onclick = () => {
+      const tab = b.dataset.tab;
+      document.querySelectorAll(".drawer-nav-btn").forEach(x => x.classList.toggle("active", x === b));
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(`view-${tab}`)?.classList.add("active");
+      if (tab === "list") renderStatsAndList();
+      if (tab === "stats") renderStatsView();
+      if (tab === "pet") renderPet();
+      closeDrawer();
+    };
+  });
+
+  // 支援從左上角邊緣向右滑開選單
+  let edgeStartX = 0, edgeStartY = 0, trackingEdge = false;
+  document.addEventListener("touchstart", e => {
+    const t = e.touches[0];
+    if (!t) return;
+    if (t.clientX < 28 && !sideDrawer?.classList.contains("open")) {
+      trackingEdge = true;
+      edgeStartX = t.clientX;
+      edgeStartY = t.clientY;
+    }
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!trackingEdge) return;
+    const t = e.touches[0];
+    if (!t) return;
+    const dx = t.clientX - edgeStartX;
+    const dy = Math.abs(t.clientY - edgeStartY);
+    if (dx > 52 && dy < 36) {
+      trackingEdge = false;
+      openDrawer();
+    }
+  }, { passive: true });
+  document.addEventListener("touchend", () => { trackingEdge = false; }, { passive: true });
+
+
+  // ================= v12: 首頁同步貓咪單圖示＋點擊跳轉養成 =================
+  document.getElementById("btnGoPetFromHome")?.addEventListener("click", () => {
+    document.querySelectorAll(".drawer-nav-btn").forEach(x => x.classList.toggle("active", x.dataset.tab === "pet"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-pet")?.classList.add("active");
+    renderPet();
+  });
+
+  const origRenderPetV12 = renderPet;
+  renderPet = function() {
+    origRenderPetV12();
+    const v = CAT_VARIANTS[state.pet.variant] ? state.pet.variant : "calico";
+    const prof = state.pet.perCat?.[v] || { xp: 0 };
+    const lv = calcLevel(prof.xp || 0).level;
+    const nameEl = document.getElementById("homeCatName");
+    const lvEl = document.getElementById("homeCatLv");
+    if (nameEl) nameEl.textContent = CAT_VARIANTS[v].name;
+    if (lvEl) lvEl.textContent = `Lv.${lv}`;
+  };
+
+  const origRenderStatsAndListV12 = renderStatsAndList;
+  renderStatsAndList = function() {
+    const hasHomeStats = document.getElementById("statToday") && document.getElementById("statMonth") && document.getElementById("statBalance");
+    if (!hasHomeStats) {
+      const dummy = document.createElement("div");
+      const ids = ["statToday", "statMonth", "statBalance"];
+      const created = [];
+      ids.forEach(id => {
+        const s = document.createElement("span");
+        s.id = id;
+        dummy.appendChild(s);
+        created.push(s);
+      });
+      document.body.appendChild(dummy);
+      origRenderStatsAndListV12();
+      dummy.remove();
+      return;
+    }
+    origRenderStatsAndListV12();
+  };
+
+
+  // ================= v13: 修復語音無法停止／權限提示＋系統手寫優先 =================
+  const voiceBtnV13 = document.getElementById("btnVoice");
+  const voiceStatusV13 = document.getElementById("voiceStatus");
+
+  function resetVoiceBtnUI(msg) {
+    isRecording = false;
+    if (voiceBtnV13) {
+      voiceBtnV13.classList.remove("recording");
+      voiceBtnV13.textContent = "🎙️ 點一下開始說（例：拿鐵 65）";
+    }
+    if (msg && voiceStatusV13) voiceStatusV13.textContent = msg;
+  }
+
+  function safeStopRecognition() {
+    try {
+      if (recognition) {
+        recognition.onresult = null;
+        recognition.onend = null;
+        recognition.onerror = null;
+        recognition.abort?.();
+        recognition.stop?.();
+      }
+    } catch {}
+    recognition = null;
+    resetVoiceBtnUI("已停止錄音");
+  }
+
+  if (voiceBtnV13) {
+    voiceBtnV13.onclick = () => {
+      if (isRecording) {
+        safeStopRecognition();
+        return;
+      }
+      const proto = location.protocol || "";
+      if (proto !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+        resetVoiceBtnUI("⚠️ 目前為本機檔案模式（" + proto + "），瀏覽器會擋麥克風；請改放 HTTPS 網址開啟。");
+        toast("請改用 HTTPS 網址開啟才能啟用語音");
+        return;
+      }
+      if (!SR) {
+        resetVoiceBtnUI("此瀏覽器不支援即時語音，請改用下方輸入框或數字鍵。");
+        toast("不支援即時語音");
+        return;
+      }
+      try {
+        recognition = new SR();
+        recognition.lang = "zh-TW";
+        recognition.interimResults = false;
+        recognition.continuous = false;
+        isRecording = true;
+        voiceBtnV13.classList.add("recording");
+        voiceBtnV13.textContent = "⏹ 錄音中... 點一下停止";
+        if (voiceStatusV13) voiceStatusV13.textContent = "正在聆聽，說完或再點一次按鈕即可停止。";
+
+        recognition.onresult = ev => {
+          const txt = ev.results?.[0]?.[0]?.transcript || "";
+          resetVoiceBtnUI(`辨識結果：「${txt}」`);
+          parseVoiceText(txt);
+        };
+        recognition.onerror = ev => {
+          const err = ev?.error || "unknown";
+          const hint = err === "not-allowed"
+            ? "麥克風權限被拒絕，請點網址列左側權限設定改為允許。"
+            : `語音中斷（${err}），請重試或改用打字。`;
+          safeStopRecognition();
+          if (voiceStatusV13) voiceStatusV13.textContent = hint;
+          toast("語音無法啟動，請檢查權限");
+        };
+        recognition.onend = () => {
+          resetVoiceBtnUI();
+        };
+        recognition.start();
+      } catch {
+        safeStopRecognition();
+        if (voiceStatusV13) voiceStatusV13.textContent = "無法啟動麥克風，請確認使用 HTTPS 網址並允許權限。";
+      }
+    };
+  }
+
+  // 系統手寫輸入框拆解帶入
+  const hwSysInput = document.getElementById("hwSysInput");
+  document.getElementById("btnHwSysParse")?.addEventListener("click", () => {
+    const txt = (hwSysInput?.value || "").trim();
+    if (!txt) return toast("請先用手機手寫鍵盤輸入文字");
+    parseVoiceText(txt);
+    if (hwSysInput) hwSysInput.value = "";
+  });
+
+  // 切換到手寫分頁時不強制彈出全螢幕猜字，改為直接聚焦系統手寫輸入框
+  document.querySelectorAll(".mode-tab").forEach(t => {
+    t.onclick = () => {
+      document.querySelectorAll(".mode-tab").forEach(x => x.classList.remove("active"));
+      document.querySelectorAll(".input-panel").forEach(p => p.classList.remove("active"));
+      t.classList.add("active");
+      document.getElementById(`panel-${t.dataset.mode}`)?.classList.add("active");
+      const modeLbl = document.getElementById("amountModeLabel");
+      if (modeLbl) {
+        modeLbl.textContent = t.dataset.mode === "voice" ? "語音＋數字鍵" : (t.dataset.mode === "draw" ? "系統手寫＋數字鍵" : "大數字鍵輸入");
+      }
+      if (t.dataset.mode === "draw") {
+        setTimeout(() => hwSysInput?.focus(), 80);
+      }
+    };
+  });
+
+
+  // ================= v14: 全面修正（批次入帳獨立EXP／GAS回應驗證／語音防連點） =================
+  const btnBatchSaveAllV14 = document.getElementById("btnBatchSaveAll");
+  if (btnBatchSaveAllV14) {
+    btnBatchSaveAllV14.onclick = () => {
+      const now = new Date().toISOString();
+      let saved = 0;
+      pendingBatch.forEach(it => {
+        if (!it.amount || it.amount <= 0) return;
+        const tx = {
+          tx_id: uuid(), ledger_id: state.ledger, type: it.type, amount: it.amount,
+          category: it.category, payment: it.payment, note: it.note,
+          raw_transcript: it.raw_transcript || it.note,
+          actor: it.actor, device_os: detectOS(),
+          created_at: `${it.date}T${now.slice(11)}`, updated_at: now, deleted: false
+        };
+        state.txs.unshift(tx);
+        state.pendingQueue.push(tx);
+        saved++;
+      });
+      if (saved) {
+        const prof = getCurrentCatProfile();
+        prof.xp = Number(prof.xp || 0) + saved * 15;
+        prof.mood = "元氣滿滿";
+        state.pet.coins = Number(state.pet.coins || 0) + saved * 10;
+        const today = todayStr();
+        if (state.pet.lastRecordDate !== today) {
+          state.pet.streak = (state.pet.streak || 0) + 1;
+          state.pet.lastRecordDate = today;
+        }
+        touchPetState(true);
+        saveState();
+        renderPet();
+        renderStatsAndList();
+        renderStatsView();
+      }
+      pendingBatch = [];
+      renderBatchCard();
+      toast(`已批次入帳 ${saved} 筆（+${saved * 15} EXP 至目前貓咪）`);
+      if (saved && state.syncConfig.gasUrl && navigator.onLine) syncToCloud(false);
+    };
+  }
+
+  // 同步防假成功：改用 text/plain 避開預檢，可讀回應就驗證 ok，失敗保留 pendingQueue
+  syncToCloud = async function(showToast = true) {
+    const url = (state.syncConfig.gasUrl || "").trim();
+    if (!url) {
+      if (showToast) toast("請先到「雲端」分頁填入 GAS 網址");
+      return;
+    }
+    const badge = document.getElementById("syncBadge");
+    badge.textContent = "同步中...";
+    badge.className = "badge syncing";
+    try {
+      const prof = getCurrentCatProfile();
+      const queue = state.pendingQueue.length ? state.pendingQueue : state.txs.slice(0, 20);
+      const actor = document.getElementById("actorSelect")?.value || "husband";
+      const payload = JSON.stringify({
+        key: state.syncConfig.sharedKey || "",
+        actor,
+        transactions: queue,
+        pet_state: {
+          variant: state.pet.variant,
+          xp: prof.xp || 0,
+          coins: state.pet.coins,
+          streak: state.pet.streak,
+          lastRecordDate: state.pet.lastRecordDate,
+          mood: prof.mood || "開心",
+          unlocked: state.pet.unlocked,
+          equipped: prof.equipped,
+          perCat_json: JSON.stringify(state.pet.perCat),
+          updated_at: state.pet.updated_at || new Date().toISOString()
+        }
+      });
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: payload
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      let data = null;
+      try { data = await res.json(); } catch {}
+      if (data && data.ok === false) throw new Error(data.error || "GAS 回傳失敗");
+
+      state.pendingQueue = [];
+      state.pet.dirty = false;
+      state.lastSync = new Date().toISOString();
+      saveState();
+      if (showToast) toast("已同步帳本與各貓獨立成長");
+    } catch (err) {
+      updateSyncBadge();
+      if (showToast) toast(`同步未完成，已保留待同步佇列`);
+    }
+  };
+
+  // 語音防連點防抖
+  let voiceClickLock = false;
+  const vb = document.getElementById("btnVoice");
+  if (vb) {
+    const prevVoiceClick = vb.onclick;
+    vb.onclick = () => {
+      if (voiceClickLock) return;
+      voiceClickLock = true;
+      setTimeout(() => { voiceClickLock = false; }, 350);
+      if (prevVoiceClick) prevVoiceClick();
+    };
+  }
+
+
+  // ================= v16: 智慧找零＋URL捷徑＋鼓勵記帳措施 =================
+  if (!state.encourage || typeof state.encourage !== "object") {
+    state.encourage = {
+      makeupVouchers: 2,
+      makeupMonth: monthStr(),
+      claimedTasks: {},
+      savedTotal: 0,
+      savedCount: 0,
+      unlockedMilestones: []
+    };
+  }
+  // 每月自動補充 2 張補記券
+  if (state.encourage.makeupMonth !== monthStr()) {
+    state.encourage.makeupMonth = monthStr();
+    state.encourage.makeupVouchers = 2;
+  }
+
+  let savedMode = false;
+  let lastPaidBill = 100;
+
+  // --- 智慧找零 ---
+  const btnToggleChange = document.getElementById("btnToggleChange");
+  const v16ChangePop = document.getElementById("v16ChangePop");
+  const v16ChangeInput = document.getElementById("v16ChangeInput");
+  if (btnToggleChange && v16ChangePop) {
+    btnToggleChange.onclick = () => {
+      v16ChangePop.classList.toggle("open");
+      btnToggleChange.classList.toggle("active", v16ChangePop.classList.contains("open"));
+    };
+    v16ChangePop.querySelectorAll("[data-pay]").forEach(btn => {
+      btn.onclick = () => {
+        lastPaidBill = Number(btn.dataset.pay || 100);
+        v16ChangePop.querySelectorAll("[data-pay]").forEach(b => b.classList.toggle("active", b === btn));
+        toast(`已選實付 $${lastPaidBill}，輸入找回金額後點套用`);
+      };
+    });
+    document.getElementById("btnCalcChange")?.addEventListener("click", () => {
+      const change = Number(v16ChangeInput?.value || 0);
+      if (change < 0 || change > lastPaidBill) return toast("找回金額需介於 0 與實付金額之間");
+      const spent = lastPaidBill - change;
+      draft.amount = spent;
+      renderDraft();
+      v16ChangePop.classList.remove("open");
+      btnToggleChange.classList.remove("active");
+      toast(`已算出實際花費 $${spent}（實付 ${lastPaidBill} - 找 ${change}）`);
+    });
+  }
+
+  // --- 省下來也算一筆（正向記帳） ---
+  const btnToggleSavedMode = document.getElementById("btnToggleSavedMode");
+  const saveTxBtnV16 = document.getElementById("btnSaveTx");
+  function updateSavedModeUI() {
+    if (!btnToggleSavedMode) return;
+    btnToggleSavedMode.classList.toggle("save-mode", savedMode);
+    if (saveTxBtnV16) {
+      saveTxBtnV16.textContent = savedMode ? "🎉 記錄省下金額（+10 幣 / +15 EXP）" : "✅ 確認入帳（+EXP / +幣）";
+    }
+  }
+  btnToggleSavedMode?.addEventListener("click", () => {
+    savedMode = !savedMode;
+    updateSavedModeUI();
+    toast(savedMode ? "已切換「省下來也算」模式，不影響收支總額" : "已切回一般記帳模式");
+  });
+
+  // 攔截入帳：若在省下來模式則只累積成就＋獎勵，不記入支出
+  const origSaveBtnHandlerV16 = saveTxBtnV16?.onclick;
+  if (saveTxBtnV16) {
+    saveTxBtnV16.onclick = () => {
+      if (savedMode) {
+        if (!draft.amount || draft.amount <= 0) return toast("請先輸入省下的金額");
+        const amt = draft.amount;
+        state.encourage.savedTotal = Number(state.encourage.savedTotal || 0) + amt;
+        state.encourage.savedCount = Number(state.encourage.savedCount || 0) + 1;
+        const prof = getCurrentCatProfile();
+        prof.xp = Number(prof.xp || 0) + 15;
+        state.pet.coins = Number(state.pet.coins || 0) + 10;
+        const today = todayStr();
+        if (state.pet.lastRecordDate !== today) {
+          state.pet.streak = (state.pet.streak || 0) + 1;
+          state.pet.lastRecordDate = today;
+        }
+        draft.amount = 0;
+        savedMode = false;
+        updateSavedModeUI();
+        touchPetState(true);
+        saveState();
+        renderDraft();
+        renderPet();
+        renderEncourageHub();
+        toast(`太棒了！省下 $${amt}（+10 幣 / +15 EXP）`);
+        return;
+      }
+      if (origSaveBtnHandlerV16) origSaveBtnHandlerV16();
+      checkMilestonesAndCelebrate();
+      renderEncourageHub();
+    };
+  }
+
+  // --- 里程碑與雙人協作任務 ---
+  const MILESTONES = [
+    { id: "tx_10",  label: "初試啼聲", req: "累計 10 筆",  check: c => c.totalTx >= 10, reward: 20 },
+    { id: "tx_50",  label: "記帳達人", req: "累計 50 筆",  check: c => c.totalTx >= 50, reward: 50 },
+    { id: "tx_100", label: "帳務大師", req: "累計 100 筆", check: c => c.totalTx >= 100, reward: 100 },
+    { id: "st_3",   label: "三日習慣", req: "連續 3 天",   check: c => c.streak >= 3, reward: 25 },
+    { id: "st_7",   label: "一週達標", req: "連續 7 天",   check: c => c.streak >= 7, reward: 60 },
+    { id: "sv_3",   label: "省錢高手", req: "省下 3 次",   check: c => c.savedCount >= 3, reward: 40 }
+  ];
+
+  function getEncourageCounts() {
+    const active = state.txs.filter(t => !t.deleted);
+    const week = getWeekRange(new Date());
+    const ws = fmtDate(week.start), we = fmtDate(week.end);
+    const weekTxs = active.filter(t => {
+      const ds = (t.created_at || "").slice(0, 10);
+      return ds >= ws && ds <= we;
+    });
+    const studioWeek = weekTxs.filter(t => t.ledger_id === "studio").length;
+    const wifeWeek = weekTxs.filter(t => t.actor === "wife").length;
+    const husWeek = weekTxs.filter(t => t.actor === "husband").length;
+    return {
+      totalTx: active.length,
+      weekTotal: weekTxs.length,
+      studioWeek,
+      bothActive: wifeWeek > 0 && husWeek > 0 ? 1 : 0,
+      streak: Number(state.pet.streak || 0),
+      savedCount: Number(state.encourage.savedCount || 0),
+      weekKey: ws
+    };
+  }
+
+  function checkMilestonesAndCelebrate() {
+    const c = getEncourageCounts();
+    if (!Array.isArray(state.encourage.unlockedMilestones)) state.encourage.unlockedMilestones = [];
+    MILESTONES.forEach(ms => {
+      if (!state.encourage.unlockedMilestones.includes(ms.id) && ms.check(c)) {
+        state.encourage.unlockedMilestones.push(ms.id);
+        state.pet.coins = Number(state.pet.coins || 0) + ms.reward;
+        saveState();
+        toast(`🏆 達成里程碑「${ms.label}」！送 +${ms.reward} 幣`);
+      }
+    });
+  }
+
+  function renderEncourageHub() {
+    const c = getEncourageCounts();
+    const vInline = document.getElementById("v16VoucherInline");
+    const mCount = document.getElementById("makeupCount");
+    const stTotal = document.getElementById("savedTotalText");
+    const stCount = document.getElementById("savedCountText");
+    if (vInline) vInline.textContent = `🎫 補記券 ${state.encourage.makeupVouchers}`;
+    if (mCount) mCount.textContent = String(state.encourage.makeupVouchers);
+    if (stTotal) stTotal.textContent = `$${Number(state.encourage.savedTotal || 0).toLocaleString()}`;
+    if (stCount) stCount.textContent = String(state.encourage.savedCount || 0);
+
+    const tasks = [
+      { id: `wk_20_${c.weekKey}`, title: "本週兩人合計記滿 20 筆", cur: c.weekTotal, goal: 20, reward: 40 },
+      { id: `wk_both_${c.weekKey}`, title: "本週老公＋老婆都有記帳", cur: c.bothActive, goal: 1, reward: 30 },
+      { id: `wk_st_${c.weekKey}`, title: "本週有記錄美甲工作室收支", cur: Math.min(c.studioWeek, 1), goal: 1, reward: 25 }
+    ];
+    const tBox = document.getElementById("v16TaskList");
+    if (tBox) {
+      tBox.innerHTML = tasks.map(t => {
+        const done = t.cur >= t.goal;
+        const claimed = Boolean(state.encourage.claimedTasks?.[t.id]);
+        const pct = Math.min(100, Math.round((t.cur / t.goal) * 100));
+        return `
+          <div class="v16-task-row ${done ? "done" : ""}">
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:13px; font-weight:800;">${t.title}</div>
+              <div class="v16-task-bar"><div class="v16-task-fill" style="width:${pct}%"></div></div>
+              <div class="hint">${Math.min(t.cur, t.goal)} / ${t.goal} · 獎勵 🪙${t.reward}</div>
+            </div>
+            <button class="btn sm ${done && !claimed ? "primary" : ""}" data-claim-task="${t.id}" data-claim-rw="${t.reward}" ${(!done || claimed) ? "disabled" : ""}>
+              ${claimed ? "已領取" : (done ? "領獎" : "進行中")}
+            </button>
+          </div>`;
+      }).join("");
+    }
+
+    const msBox = document.getElementById("v16MilestoneGrid");
+    if (msBox) {
+      const unlocked = state.encourage.unlockedMilestones || [];
+      msBox.innerHTML = MILESTONES.map(ms => {
+        const ok = unlocked.includes(ms.id);
+        return `<div class="v16-ms-badge ${ok ? "unlocked" : ""}"><div>${ok ? "🏆" : "🔒"} ${ms.label}</div><div style="font-size:10px; opacity:.8;">${ms.req}</div></div>`;
+      }).join("");
+    }
+  }
+
+  document.getElementById("v16TaskList")?.addEventListener("click", e => {
+    const btn = e.target.closest("[data-claim-task]");
+    if (!btn || btn.disabled) return;
+    const tid = btn.dataset.claimTask;
+    const rw = Number(btn.dataset.claimRw || 0);
+    if (!state.encourage.claimedTasks) state.encourage.claimedTasks = {};
+    state.encourage.claimedTasks[tid] = true;
+    state.pet.coins = Number(state.pet.coins || 0) + rw;
+    touchPetState(true);
+    saveState();
+    renderPet();
+    renderEncourageHub();
+    toast(`任務完成！獲得 +${rw} 幣`);
+  });
+
+  document.getElementById("btnUseMakeup")?.addEventListener("click", () => {
+    if (Number(state.encourage.makeupVouchers || 0) <= 0) return toast("本月補記券已用完，下月自動補 2 張");
+    state.encourage.makeupVouchers -= 1;
+    state.pet.streak = Number(state.pet.streak || 0) + 1;
+    state.pet.lastRecordDate = todayStr();
+    touchPetState(true);
+    saveState();
+    renderPet();
+    renderEncourageHub();
+    toast("已使用補記券續連成功！");
+  });
+
+  // 複製捷徑 URL 參數
+  document.querySelectorAll("[data-copy-url]").forEach(btn => {
+    btn.onclick = () => {
+      const base = location.href.split("?")[0].split("#")[0];
+      const full = base + btn.dataset.copyUrl;
+      navigator.clipboard?.writeText(full);
+      toast("已複製捷徑網址參數");
+    };
+  });
+
+  // 啟動時讀取 URL 捷徑參數 (?ledger=...&actor=...&mode=...)
+  try {
+    const sp = new URLSearchParams(location.search);
+    const l = sp.get("ledger");
+    const a = sp.get("actor");
+    const m = sp.get("mode");
+    if (l && LEDGER_NAMES[l]) {
+      state.ledger = l;
+      if (ledgerSel) ledgerSel.value = l;
+      applyLedgerDefaults();
+    }
+    if (a && (a === "husband" || a === "wife")) {
+      const as = document.getElementById("actorSelect");
+      if (as && !as.disabled) as.value = a;
+    }
+    if (m && (m === "voice" || m === "draw" || m === "keypad")) {
+      const tabBtn = document.querySelector(`.mode-tab[data-mode="${m}"]`);
+      tabBtn?.click();
+    }
+  } catch {}
+
+  renderEncourageHub();
+
+
+  // ================= v17: 修復 4 大 Bug（模式切換單一綁定／語音狀態機與計時器清理／pet_state 衝突提示／撤銷回滾提示） =================
+
+  // Fix 1: 統一 mode-tab 點擊行為（移除重複覆寫干擾，確保 URL ?mode=voice / ?mode=draw 啟動順暢）
+  function switchInputMode(mode) {
+    if (!["keypad", "voice", "draw"].includes(mode)) mode = "keypad";
+    document.querySelectorAll(".mode-tab").forEach(x => {
+      x.classList.toggle("active", x.dataset.mode === mode);
+    });
+    document.querySelectorAll(".input-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`panel-${mode}`)?.classList.add("active");
+    const modeLbl = document.getElementById("amountModeLabel");
+    if (modeLbl) {
+      modeLbl.textContent = mode === "voice" ? "語音＋數字鍵" : (mode === "draw" ? "系統手寫＋數字鍵" : "大數字鍵輸入");
+    }
+    if (mode === "draw") {
+      setTimeout(() => document.getElementById("hwSysInput")?.focus(), 80);
+    }
+  }
+  document.querySelectorAll(".mode-tab").forEach(t => {
+    t.onclick = () => switchInputMode(t.dataset.mode);
+  });
+
+  // 統一 btnSaveTx 入口：若處於「省下來也算」則只累加成就不記支出，否則走一般 saveTransaction 並檢查里程碑
+  const btnSaveTxV17 = document.getElementById("btnSaveTx");
+  if (btnSaveTxV17) {
+    btnSaveTxV17.onclick = () => {
+      if (typeof savedMode !== "undefined" && savedMode) {
+        if (!draft.amount || draft.amount <= 0) return toast("請先輸入省下的金額");
+        const amt = draft.amount;
+        state.encourage.savedTotal = Number(state.encourage.savedTotal || 0) + amt;
+        state.encourage.savedCount = Number(state.encourage.savedCount || 0) + 1;
+        const prof = getCurrentCatProfile();
+        prof.xp = Number(prof.xp || 0) + 15;
+        state.pet.coins = Number(state.pet.coins || 0) + 10;
+        const today = todayStr();
+        if (state.pet.lastRecordDate !== today) {
+          state.pet.streak = (state.pet.streak || 0) + 1;
+          state.pet.lastRecordDate = today;
+        }
+        draft.amount = 0;
+        savedMode = false;
+        if (typeof updateSavedModeUI === "function") updateSavedModeUI();
+        touchPetState(true);
+        saveState();
+        renderDraft();
+        renderPet();
+        if (typeof renderEncourageHub === "function") renderEncourageHub();
+        toast(`太棒了！省下 $${amt}（+10 幣 / +15 EXP）`);
+        return;
+      }
+      saveTransaction();
+      if (typeof checkMilestonesAndCelebrate === "function") checkMilestonesAndCelebrate();
+      if (typeof renderEncourageHub === "function") renderEncourageHub();
+    };
+  }
+
+  // Fix 2: 統一語音狀態機安全停止（清除 hwDebounce 與 voiceClickLock，避免 Android WebView 例外殘留）
+  const safeStopV17 = function(customMsg) {
+    try {
+      if (typeof hwDebounce !== "undefined" && hwDebounce) {
+        clearTimeout(hwDebounce);
+        hwDebounce = null;
+      }
+    } catch {}
+    try {
+      if (recognition) {
+        recognition.onresult = null;
+        recognition.onend = null;
+        recognition.onerror = null;
+        try { recognition.abort?.(); } catch {}
+        try { recognition.stop?.(); } catch {}
+      }
+    } catch {}
+    recognition = null;
+    isRecording = false;
+    if (typeof voiceClickLock !== "undefined") voiceClickLock = false;
+    const vbEl = document.getElementById("btnVoice");
+    if (vbEl) {
+      vbEl.classList.remove("recording");
+      vbEl.textContent = "🎙️ 點一下開始說（例：拿鐵 65）";
+    }
+    if (customMsg) {
+      const vsEl = document.getElementById("voiceStatus");
+      if (vsEl) vsEl.textContent = customMsg;
+    }
+  };
+  if (typeof safeStopRecognition === "function") {
+    safeStopRecognition = safeStopV17;
+  }
+
+  // Fix 3: pet_state 雲端拉取衝突提示（本機 dirty 且雲端較新時提示，不靜默跳過）
+  let lastCloudPetConflict = null;
+  const origApplyCloudV17 = applyCloudPetState;
+  applyCloudPetState = function(cloudPet) {
+    if (!cloudPet) return;
+    const cloudTime = String(cloudPet.updated_at || "");
+    const localTime = String(state.pet.updated_at || "");
+    if (state.pet.dirty && cloudTime && localTime && cloudTime > localTime) {
+      lastCloudPetConflict = cloudPet;
+      toast("⚠️ 雲端有較新貓咪狀態，已先保留本機（可再按拉取確認）");
+      return;
+    }
+    origApplyCloudV17(cloudPet);
+  };
+
+  // Fix 4: 撤銷上一筆時同步提醒養成數值不會自動倒扣（防誤解）
+  const origUndoV17 = undoLastTx;
+  undoLastTx = function() {
+    origUndoV17();
+    toast("已撤銷明細（貓咪 EXP/金幣維持原狀）");
+  };
+
+
+  // ================= v18: 全面修正（safeStop 閉包統一／省下模式自動同步／移除重複里程碑呼叫） =================
+
+  // Fix 1: 直接在 v18 重新綁定 btnVoice.onclick，確保內部錯誤與連點停止皆統一走同一個 safeStopV18
+  function safeStopV18(customMsg) {
+    try {
+      if (typeof hwDebounce !== "undefined" && hwDebounce) {
+        clearTimeout(hwDebounce);
+        hwDebounce = null;
+      }
+    } catch {}
+    try {
+      if (recognition) {
+        recognition.onresult = null;
+        recognition.onend = null;
+        recognition.onerror = null;
+        try { recognition.abort?.(); } catch {}
+        try { recognition.stop?.(); } catch {}
+      }
+    } catch {}
+    recognition = null;
+    isRecording = false;
+    if (typeof voiceClickLock !== "undefined") voiceClickLock = false;
+    const vbEl = document.getElementById("btnVoice");
+    if (vbEl) {
+      vbEl.classList.remove("recording");
+      vbEl.textContent = "🎙️ 點一下開始說（例：拿鐵 65）";
+    }
+    if (customMsg) {
+      const vsEl = document.getElementById("voiceStatus");
+      if (vsEl) vsEl.textContent = customMsg;
+    }
+  }
+
+  let v18VoiceLock = false;
+  const vbV18 = document.getElementById("btnVoice");
+  if (vbV18) {
+    vbV18.onclick = () => {
+      if (v18VoiceLock) return;
+      v18VoiceLock = true;
+      setTimeout(() => { v18VoiceLock = false; }, 350);
+
+      if (isRecording) {
+        safeStopV18("已停止錄音");
+        return;
+      }
+      const proto = location.protocol || "";
+      if (proto !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+        safeStopV18("⚠️ 目前為本機檔案模式（" + proto + "），瀏覽器會擋麥克風；請改放 HTTPS 網址開啟。");
+        toast("請改用 HTTPS 網址開啟才能啟用語音");
+        return;
+      }
+      if (!SR) {
+        safeStopV18("此瀏覽器不支援即時語音，請改用下方輸入框或數字鍵。");
+        toast("不支援即時語音");
+        return;
+      }
+      try {
+        recognition = new SR();
+        recognition.lang = "zh-TW";
+        recognition.interimResults = false;
+        recognition.continuous = false;
+        isRecording = true;
+        vbV18.classList.add("recording");
+        vbV18.textContent = "⏹ 錄音中... 點一下停止";
+        const vs = document.getElementById("voiceStatus");
+        if (vs) vs.textContent = "正在聆聽，說完或再點一次按鈕即可停止。";
+
+        recognition.onresult = ev => {
+          const txt = ev.results?.[0]?.[0]?.transcript || "";
+          safeStopV18(`辨識結果：「${txt}」`);
+          parseVoiceText(txt);
+        };
+        recognition.onerror = ev => {
+          const err = ev?.error || "unknown";
+          const hint = err === "not-allowed"
+            ? "麥克風權限被拒絕，請點網址列左側權限設定改為允許。"
+            : `語音中斷（${err}），請重試或改用打字。`;
+          safeStopV18(hint);
+          toast("語音無法啟動，請檢查權限");
+        };
+        recognition.onend = () => {
+          safeStopV18();
+        };
+        recognition.start();
+      } catch {
+        safeStopV18("無法啟動麥克風，請確認使用 HTTPS 網址並允許權限。");
+      }
+    };
+  }
+
+  // Fix 2 & 3: 統一 btnSaveTx（「省下來也算」記完自動排入背景同步，一般入帳只檢查一次里程碑與更新畫面）
+  const btnSaveTxV18 = document.getElementById("btnSaveTx");
+  if (btnSaveTxV18) {
+    btnSaveTxV18.onclick = () => {
+      if (typeof savedMode !== "undefined" && savedMode) {
+        if (!draft.amount || draft.amount <= 0) return toast("請先輸入省下的金額");
+        const amt = draft.amount;
+        state.encourage.savedTotal = Number(state.encourage.savedTotal || 0) + amt;
+        state.encourage.savedCount = Number(state.encourage.savedCount || 0) + 1;
+        const prof = getCurrentCatProfile();
+        prof.xp = Number(prof.xp || 0) + 15;
+        state.pet.coins = Number(state.pet.coins || 0) + 10;
+        const today = todayStr();
+        if (state.pet.lastRecordDate !== today) {
+          state.pet.streak = (state.pet.streak || 0) + 1;
+          state.pet.lastRecordDate = today;
+        }
+        draft.amount = 0;
+        savedMode = false;
+        if (typeof updateSavedModeUI === "function") updateSavedModeUI();
+        touchPetState(true);
+        saveState();
+        renderDraft();
+        renderPet();
+        if (typeof checkMilestonesAndCelebrate === "function") checkMilestonesAndCelebrate();
+        if (typeof renderEncourageHub === "function") renderEncourageHub();
+        toast(`太棒了！省下 $${amt}（+10 幣 / +15 EXP）`);
+        if (state.syncConfig.gasUrl && navigator.onLine) syncToCloud(false);
+        return;
+      }
+      saveTransaction();
+      if (typeof checkMilestonesAndCelebrate === "function") checkMilestonesAndCelebrate();
+      if (typeof renderEncourageHub === "function") renderEncourageHub();
+    };
+  }
+
+
+  // ================= v19: 資料驅動養成註冊表（未來新增角色與配件不寫死） =================
+  // 可直接在此陣列擴充新角色、新配件、或未來從 JSON / Google Sheet 動態注入
+  const PET_REGISTRY = {
+    characters: [
+      { id: "calico", name: "三花貓", icon: "🎨", defaultColor: "#fff7ed", patch1: "#ea580c", patch2: "#1e293b", ear: "#ffedd5" },
+      { id: "white",  name: "白貓",   icon: "🤍", defaultColor: "#ffffff", patch1: "#fce7f3", patch2: "#e2e8f0", ear: "#fbcfe8" },
+      { id: "black",  name: "黑貓",   icon: "🖤", defaultColor: "#1e293b", patch1: "#0f172a", patch2: "#334155", ear: "#475569" },
+      { id: "tabby",  name: "虎斑貓", icon: "🤎", defaultColor: "#d6b89c", patch1: "#7c5838", patch2: "#5c3d24", ear: "#e7c9ad" }
+    ],
+    accessories: [
+      // 共用配件 (owner: null 或未設定代表所有角色通用)
+      { id: "acc_bell",    name: "🔔 鈴鐺項圈",   cost: 0,   slot: "acc",       color: "#f59e0b", owner: null },
+      { id: "acc_crown",   name: "👑 小皇冠",     cost: 80,  slot: "acc",       color: "#eab308", owner: null },
+      { id: "acc_scarf",   name: "🧣 針織圍巾",   cost: 60,  slot: "acc",       color: "#0d9488", owner: null },
+      { id: "toy_feather", name: "🪶 逗貓棒",     cost: 50,  slot: "toy",       color: "#ec4899", owner: null },
+      { id: "toy_ball",    name: "🧶 毛線球",     cost: 70,  slot: "toy",       color: "#8b5cf6", owner: null },
+      { id: "bed_felt",    name: "🏠 羊毛貓窩",   cost: 100, slot: "bed",       color: "#d97706", owner: null },
+      { id: "bed_igloo",   name: "⛺ 太空艙貓窩", cost: 150, slot: "bed",       color: "#0284c7", owner: null },
+      { id: "bg_room",     name: "☀️ 陽光窗台",   cost: 120, slot: "bg",        color: "#fef9c3", owner: null },
+      // 專屬配件 (owner: 對應角色 id)
+      { id: "ex_calico_apron", name: "🧡 三花圍裙",   cost: 90, slot: "exclusive", owner: "calico" },
+      { id: "ex_white_halo",   name: "🤍 天使光圈",   cost: 90, slot: "exclusive", owner: "white" },
+      { id: "ex_black_cape",   name: "🦇 暗夜披風",   cost: 90, slot: "exclusive", owner: "black" },
+      { id: "ex_tabby_goggle", name: "🥽 探險護目鏡", cost: 90, slot: "exclusive", owner: "tabby" }
+    ]
+  };
+
+  // 對外掛載註冊介面，未來可在 Console 或外掛腳本直接 registerCharacter / registerAccessory
+  window.PetRegistryAPI = {
+    registerCharacter(charDef) {
+      if (!charDef || !charDef.id) return false;
+      const idx = PET_REGISTRY.characters.findIndex(c => c.id === charDef.id);
+      if (idx >= 0) PET_REGISTRY.characters[idx] = { ...PET_REGISTRY.characters[idx], ...charDef };
+      else PET_REGISTRY.characters.push(charDef);
+      CAT_VARIANTS[charDef.id] = {
+        name: charDef.name || charDef.id,
+        base: charDef.defaultColor || "#ffffff",
+        patch1: charDef.patch1 || "#cbd5e1",
+        patch2: charDef.patch2 || "#64748b",
+        ear: charDef.ear || "#f1f5f9"
+      };
+      if (!state.pet.perCat[charDef.id]) {
+        state.pet.perCat[charDef.id] = { xp: 0, mood: "開心", equipped: { acc: "acc_bell", toy: "", bed: "", bg: "#ffffff", exclusive: "" } };
+      }
+      renderCatSelectorBarV19();
+      renderPet();
+      return true;
+    },
+    registerAccessory(accDef) {
+      if (!accDef || !accDef.id || !accDef.slot) return false;
+      const idx = PET_REGISTRY.accessories.findIndex(a => a.id === accDef.id);
+      if (idx >= 0) PET_REGISTRY.accessories[idx] = { ...PET_REGISTRY.accessories[idx], ...accDef };
+      else PET_REGISTRY.accessories.push(accDef);
+      renderPet();
+      return true;
+    },
+    getRegistry() {
+      return PET_REGISTRY;
+    }
+  };
+
+  // 動態渲染角色切換列（取代寫死在 HTML 的 4 顆按鈕）
+  function renderCatSelectorBarV19() {
+    const bar = document.getElementById("catVariantBar");
+    if (!bar) return;
+    const curVar = state.pet.variant || "calico";
+    bar.innerHTML = PET_REGISTRY.characters.map(ch => {
+      const lv = calcLevel((state.pet.perCat?.[ch.id]?.xp) || 0).level;
+      return `<button class="cat-var-btn ${ch.id === curVar ? "active" : ""}" data-var="${ch.id}">${ch.icon || "🐾"} ${ch.name} Lv.${lv}</button>`;
+    }).join("");
+  }
+
+  // 覆寫 getAllShopItemsForCurrentCat，改由註冊表動態過濾共用＋該角色專屬配件
+  getAllShopItemsForCurrentCat = function() {
+    const v = state.pet.variant || "calico";
+    return PET_REGISTRY.accessories
+      .filter(it => !it.owner || it.owner === v)
+      .map(it => ({ ...it, shared: !it.owner }));
+  };
+
+  // 覆寫 renderPet 以動態同步角色列與註冊表配件
+  const prevRenderPetV19 = renderPet;
+  renderPet = function() {
+    renderCatSelectorBarV19();
+    prevRenderPetV19();
+  };
+
+  renderCatSelectorBarV19();
+
+
+  // ================= v21: 動態角色外觀 fallback／GAS金鑰校驗說明／空值防呆收斂 =================
+  const origRenderPetSVGV21 = renderPetSVG;
+  renderPetSVG = function(targetId) {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    const v = state.pet.variant || "calico";
+    if (!CAT_VARIANTS[v]) {
+      const regChar = (typeof PET_REGISTRY !== "undefined" && Array.isArray(PET_REGISTRY.characters))
+        ? PET_REGISTRY.characters.find(c => c.id === v)
+        : null;
+      const prof = getCurrentCatProfile();
+      const eq = prof?.equipped || {};
+      const lv = calcLevel(prof?.xp || 0).level;
+      const stage = getCatStage(lv);
+      const base = regChar?.defaultColor || "#f1f5f9";
+      const p1 = regChar?.patch1 || "#0f766e";
+      const p2 = regChar?.patch2 || "#334155";
+      el.style.background = eq.bg || "#ffffff";
+      el.innerHTML = `
+        <svg viewBox="0 0 100 104" width="92%" height="92%">
+          ${stage.aura ? '<circle cx="50" cy="50" r="45" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 4"/>' : ''}
+          <ellipse cx="50" cy="72" rx="21" ry="16" fill="${base}" stroke="#0f172a" stroke-width="2.8"/>
+          <polygon points="28,36 23,14 42,27" fill="${base}" stroke="#0f172a" stroke-width="2.8"/>
+          <polygon points="72,36 77,14 58,27" fill="${base}" stroke="#0f172a" stroke-width="2.8"/>
+          <circle cx="50" cy="44" r="22" fill="${base}" stroke="#0f172a" stroke-width="2.8"/>
+          <circle cx="38" cy="40" r="6" fill="${p1}" opacity="0.85"/>
+          <circle cx="62" cy="43" r="5" fill="${p2}" opacity="0.8"/>
+          <circle cx="42" cy="45" r="3.3" fill="#0f172a"/><circle cx="58" cy="45" r="3.3" fill="#0f172a"/>
+          <polygon points="48,50 52,50 50,53" fill="#fb7185"/>
+        </svg>`;
+      return;
+    }
+    origRenderPetSVGV21(targetId);
+  };
+
+
+  // ================= v22: GAS doGet 同步校驗／DOM 空值防呆收斂 =================
+  const origPullV22 = pullFromCloud;
+  pullFromCloud = async function() {
+    const url = (state.syncConfig.gasUrl || "").trim();
+    if (!url) return toast("請先填入 GAS 網址");
+    try {
+      const keyParam = state.syncConfig.sharedKey ? `&key=${encodeURIComponent(state.syncConfig.sharedKey)}` : "";
+      const res = await fetch(`${url}?since=${encodeURIComponent(state.lastSync || "")}${keyParam}`);
+      const data = await res.json();
+      if (data && data.ok === false) return toast("雲端金鑰驗證失敗，請檢查共用暗號");
+      if (data && Array.isArray(data.items)) {
+        const map = new Map(state.txs.map(t => [t.tx_id, t]));
+        data.items.forEach(item => {
+          const prev = map.get(item.tx_id);
+          if (!prev || String(item.updated_at || "") >= String(prev.updated_at || "")) {
+            map.set(item.tx_id, { ...item, amount: Number(item.amount || 0), deleted: String(item.deleted) === "true" || item.deleted === true });
+          }
+        });
+        state.txs = Array.from(map.values());
+      }
+      if (data && data.pet_state) {
+        applyCloudPetState(data.pet_state);
+      }
+      state.lastSync = new Date().toISOString();
+      saveState();
+      renderPet();
+      renderStatsAndList();
+      renderStatsView();
+      toast("已同步帳本與雙人貓咪狀態");
+    } catch {
+      toast("拉取失敗，請確認 GAS 部署權限為「所有人」");
+    }
+  };
+
+
+  // ================= v23: 統一入帳/同步/拉取核心收斂（消除覆寫順序盲點） =================
+  function coreSaveTxV23(options = {}) {
+    const isSavedMode = Boolean(options.savedMode);
+    if (isSavedMode) {
+      if (!draft.amount || draft.amount <= 0) {
+        toast("請先輸入省下的金額");
+        return false;
+      }
+      const amt = draft.amount;
+      if (!state.encourage || typeof state.encourage !== "object") {
+        state.encourage = {
+          makeupVouchers: 2, makeupMonth: monthStr(), claimedTasks: {},
+          savedTotal: 0, savedCount: 0, unlockedMilestones: []
+        };
+      }
+      state.encourage.savedTotal = Number(state.encourage.savedTotal || 0) + amt;
+      state.encourage.savedCount = Number(state.encourage.savedCount || 0) + 1;
+      const prof = getCurrentCatProfile();
+      prof.xp = Number(prof.xp || 0) + 15;
+      prof.mood = "元氣滿滿";
+      state.pet.coins = Number(state.pet.coins || 0) + 10;
+      const today = todayStr();
+      if (state.pet.lastRecordDate !== today) {
+        state.pet.streak = (state.pet.streak || 0) + 1;
+        state.pet.lastRecordDate = today;
+      }
+      draft.amount = 0;
+      if (typeof savedMode !== "undefined") savedMode = false;
+      if (typeof updateSavedModeUI === "function") updateSavedModeUI();
+      touchPetState(true);
+      saveState();
+      renderDraft();
+      renderPet();
+      if (typeof checkMilestonesAndCelebrate === "function") checkMilestonesAndCelebrate();
+      if (typeof renderEncourageHub === "function") renderEncourageHub();
+      toast(`太棒了！省下 $${amt}（+10 幣 / +15 EXP）`);
+      if (state.syncConfig.gasUrl && navigator.onLine) syncToCloud(false);
+      return true;
+    }
+
+    const noteEl = document.getElementById("noteInput");
+    const actorEl = document.getElementById("actorSelect");
+    const note = (noteEl?.value || "").trim() || draft.note || draft.category;
+    const actor = actorEl?.value || "husband";
+    if (!draft.amount || draft.amount <= 0) {
+      toast("請先輸入大於 0 的金額");
+      return false;
+    }
+    const now = new Date().toISOString();
+    const txDate = (txDateInput && txDateInput.value) || draft.date || todayStr();
+    const txPay = (paymentSelect && paymentSelect.value) || draft.payment || "現金";
+    const tx = {
+      tx_id: uuid(),
+      ledger_id: state.ledger,
+      type: draft.type,
+      amount: draft.amount,
+      category: draft.category,
+      payment: txPay,
+      note,
+      raw_transcript: draft.note || note,
+      actor,
+      device_os: detectOS(),
+      created_at: `${txDate}T${now.slice(11)}`,
+      updated_at: now,
+      deleted: false
+    };
+    state.txs.unshift(tx);
+    state.pendingQueue.push(tx);
+
+    const today = todayStr();
+    if (state.pet.lastRecordDate !== today) {
+      state.pet.streak = (state.pet.streak || 0) + 1;
+      state.pet.lastRecordDate = today;
+    }
+    const prof = getCurrentCatProfile();
+    prof.xp = Number(prof.xp || 0) + 15;
+    prof.mood = "元氣滿滿";
+    state.pet.coins = Number(state.pet.coins || 0) + 10;
+
+    draft.amount = 0;
+    draft.note = "";
+    if (noteEl) noteEl.value = "";
+    touchPetState(true);
+    saveState();
+    renderDraft();
+    renderPet();
+    renderStatsAndList();
+    renderStatsView();
+    if (typeof checkMilestonesAndCelebrate === "function") checkMilestonesAndCelebrate();
+    if (typeof renderEncourageHub === "function") renderEncourageHub();
+    toast(`已記 ${tx.type === "expense" ? "-" : "+"}$${tx.amount}（+15 EXP）`);
+    if (state.syncConfig.gasUrl && navigator.onLine) syncToCloud(false);
+    return true;
+  }
+
+  // 收斂 btnSaveTx 為單一乾淨入口
+  const btnSaveTxV23 = document.getElementById("btnSaveTx");
+  if (btnSaveTxV23) {
+    btnSaveTxV23.onclick = () => coreSaveTxV23({ savedMode: (typeof savedMode !== "undefined" && savedMode) });
+  }
+
+
+  // ================= v24: 可更改寵物名字（各花色獨立存檔）＋摸摸貓咪以名字回應 =================
+  function getCurrentPetDisplayName() {
+    const v = state.pet.variant || "calico";
+    const custom = (state.pet.perCat?.[v]?.customName || "").trim();
+    if (custom) return custom;
+    return (CAT_VARIANTS[v]?.name) || "三花貓";
+  }
+
+  function syncPetNameUI() {
+    const v = state.pet.variant || "calico";
+    const prof = state.pet.perCat?.[v] || { xp: 0 };
+    const lv = calcLevel(prof.xp || 0).level;
+    const petName = getCurrentPetDisplayName();
+
+    const homeEl = document.getElementById("homeCatName");
+    if (homeEl) homeEl.textContent = petName;
+
+    const bigEl = document.getElementById("petBigTitle");
+    if (bigEl) bigEl.textContent = `Lv.${lv} ${petName}`;
+
+    const nameInput = document.getElementById("petCustomNameInput");
+    if (nameInput && document.activeElement !== nameInput) {
+      nameInput.value = (prof.customName || "").trim();
+    }
+  }
+
+  const origRenderPetV24 = renderPet;
+  renderPet = function() {
+    origRenderPetV24();
+    syncPetNameUI();
+  };
+
+  document.getElementById("btnSavePetName")?.addEventListener("click", () => {
+    const v = state.pet.variant || "calico";
+    if (!state.pet.perCat) state.pet.perCat = {};
+    if (!state.pet.perCat[v]) state.pet.perCat[v] = { xp: 0, mood: "開心", equipped: { acc: "acc_bell", toy: "", bed: "", bg: "#ffffff", exclusive: "" } };
+    const inp = document.getElementById("petCustomNameInput");
+    const nextName = (inp?.value || "").trim().slice(0, 12);
+    state.pet.perCat[v].customName = nextName;
+    touchPetState(true);
+    saveState();
+    syncPetNameUI();
+    toast(nextName ? `已將貓咪改名為「${nextName}」` : `已恢復預設名稱「${CAT_VARIANTS[v]?.name || "三花貓"}」`);
+    if (state.syncConfig.gasUrl && navigator.onLine) syncToCloud(false);
+  });
+
+  document.getElementById("petCustomNameInput")?.addEventListener("keydown", e => {
+    if (e.key === "Enter") document.getElementById("btnSavePetName")?.click();
+  });
+
+  // 摸摸貓咪改以寵物名字回應
+  const btnPetTalkV24 = document.getElementById("btnPetTalk");
+  if (btnPetTalkV24) {
+    btnPetTalkV24.onclick = () => {
+      const name = getCurrentPetDisplayName();
+      const lines = [
+        `${name}：喵～今天也一起省錢！`,
+        `${name}：記帳記得標註是誰付的喔～`,
+        `${name}：超支也不扣等，慢慢來！`
+      ];
+      toast(lines[Math.floor(Math.random() * lines.length)]);
+    };
+  }
+
+  syncPetNameUI();
+
+  renderDraft();
+  renderPet();
+  renderStatsAndList();
+  renderStatsView();
+  updateSyncBadge();
+})();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
